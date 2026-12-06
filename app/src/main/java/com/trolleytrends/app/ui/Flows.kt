@@ -192,6 +192,7 @@ fun ConnectScreen(m: AppModel, shopId: String) {
     DisposableEffect(reader) { onDispose { reader.destroy() } }
     val state by reader.state.collectAsState()
     val url by reader.url.collectAsState()
+    val loading by reader.loading.collectAsState()
     // Keep the screen on while reading: Android pauses the page when the screen goes off.
     val view = androidx.compose.ui.platform.LocalView.current
     val reading = state is ReadState.Reading
@@ -209,8 +210,22 @@ fun ConnectScreen(m: AppModel, shopId: String) {
                 Icon(Glyphs.Lock, null, tint = P.good, modifier = Modifier.size(16.dp))
                 Text(" " + (runCatching { Uri.parse(url).host }.getOrNull() ?: ""), style = Small, color = P.ink, modifier = Modifier.weight(1f), maxLines = 1)
             }
+            if (loading in 1..99) androidx.compose.material3.LinearProgressIndicator(
+                progress = { loading / 100f }, modifier = Modifier.fillMaxWidth().height(3.dp), color = P.beet, trackColor = P.line,
+            )
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 AndroidView(factory = { (reader.webView.parent as? android.view.ViewGroup)?.removeView(reader.webView); reader.webView }, modifier = Modifier.fillMaxSize())
+                if (state is ReadState.SigningIn && url.isEmpty() || (state is ReadState.SigningIn && loading in 1..60)) {
+                    Column(
+                        Modifier.fillMaxSize().background(P.bg), horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        ShopDot(shop.name, 56.dp)
+                        Text("Opening ${shop.name}…", style = Heading, color = P.ink, modifier = Modifier.padding(top = 16.dp))
+                        Text("Their sign-in page can take a few seconds.", style = Small, color = P.muted, modifier = Modifier.padding(top = 4.dp))
+                        CircularProgressIndicator(color = P.beet, modifier = Modifier.padding(top = 20.dp).size(28.dp), strokeWidth = 3.dp)
+                    }
+                }
             }
             if (state is ReadState.SigningIn) {
                 Column(Modifier.fillMaxWidth().background(P.card).padding(16.dp)) {

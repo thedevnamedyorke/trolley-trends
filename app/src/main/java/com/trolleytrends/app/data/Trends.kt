@@ -20,7 +20,12 @@ data class Staple(val name: String, val byShop: Map<String, Int>) {
     val total get() = byShop.values.sum()
 }
 
-data class Bargain(val name: String, val shop: String, val date: LocalDate, val quantity: Double, val paidPence: Long, val savedPence: Long) {
+data class Bargain(
+    val name: String, val shop: String, val date: LocalDate, val quantity: Double,
+    val paidPence: Long, val savedPence: Long,
+    /** For a one-off price: what this usually costs each, in pence. */
+    val usualPence: Long? = null,
+) {
     val pctOff get() = (savedPence * 100.0 / (paidPence + savedPence)).toInt()
 }
 
@@ -51,6 +56,9 @@ data class Trends(
     val staples: List<Staple>,
     val totalShops: Int,
     val bargains: List<Bargain>,
+    /** Prices far from an item's usual price (like 15p Christmas veg), kept out of the inflation maths. */
+    val oneOffs: List<Bargain>,
+    val oneOffCount: Int,
 ) {
     val isEmpty get() = shopCount == 0 && booked.isEmpty()
 
@@ -80,20 +88,33 @@ data class Trends(
             fun shelf(l: Line) = (l.paidPence + (l.savedPence ?: 0)) / 100.0 / l.quantity
             fun paid(l: Line) = l.paidPence / 100.0 / l.quantity
 
+            // Each item's usual price is the middle of what it cost across all your shops.
+            // A price under half or over double that is a one-off (a Christmas price war, a
+            // clearance, a misread) and is left out of the trend so it can't swing it.
+            val usual = priced.groupBy { it.second.name }.filter { it.value.size >= 3 }
+                .mapValues { (_, v) -> median(v.map { shelf(it.second) }) }
+            fun isOneOff(l: Line): Boolean {
+                val u = usual[l.name] ?: return false
+                val s = shelf(l)
+                return s < u * 0.5 || s > u * 2
+            }
+            val oneOffLines = priced.filter { isOneOff(it.second) }
+            val steady = priced.filter { !isOneOff(it.second) }
+
             // Same six months a year apart if there's enough history, else the oldest and newest thirds.
             val last = YearMonth.from(today)
             var aFrom = last.minusMonths(17); var aTo = last.minusMonths(12)
             var bFrom = last.minusMonths(5); var bTo = last
             var comparing: String? = "the same months a year apart"
             fun inRange(d: LocalDate, f: YearMonth, t: YearMonth) = YearMonth.from(d).let { !it.isBefore(f) && !it.isAfter(t) }
-            var pairs = pairUp(priced, { inRange(it, aFrom, aTo) }, { inRange(it, bFrom, bTo) }, ::shelf, ::paid)
+            var pairs = pairUp(steady, { inRange(it, aFrom, aTo) }, { inRange(it, bFrom, bTo) }, ::shelf, ::paid)
             if (pairs.size < 5 && done.isNotEmpty()) {
                 val first = done.minOf { it.date }; val lastD = done.maxOf { it.date }
                 val span = ChronoUnit.DAYS.between(first, lastD)
                 if (span >= 60) {
                     val third = span / 3
                     val aEnd = first.plusDays(third); val bStart = lastD.minusDays(third)
-                    pairs = pairUp(priced, { !it.isAfter(aEnd) }, { !it.isBefore(bStart) }, ::shelf, ::paid)
+                    pairs = pairUp(steady, { !it.isAfter(aEnd) }, { !it.isBefore(bStart) }, ::shelf, ::paid)
                     comparing = "your earliest orders and your latest"
                 }
             }
@@ -104,7 +125,7 @@ data class Trends(
             if (pairs.isEmpty()) comparing = null
 
             // ---- monthly index of repeat buys, first month = 100
-            val repeat = priced.groupBy { it.second.name }.filter { (_, v) -> v.map { YearMonth.from(it.first.date) }.toSet().size >= 3 }
+            val repeat = steady.groupBy { it.second.name }.filter { (_, v) -> v.map { YearMonth.from(it.first.date) }.toSet().size >= 3 }
             val itemMean = repeat.mapValues { (_, v) -> v.map { ln(shelf(it.second)) }.average() }
             val paidMean = repeat.mapValues { (_, v) -> v.map { ln(paid(it.second)) }.average() }
             val byMonth = repeat.values.flatten().groupBy { YearMonth.from(it.first.date) }.toSortedMap()
@@ -124,6 +145,14 @@ data class Trends(
             val bargains = done.flatMap { o -> o.lines.filter { (it.savedPence ?: 0) > 0 }.map { Bargain(it.name, o.shop, o.date, it.quantity, it.paidPence, it.savedPence!!) } }
                 .sortedByDescending { it.savedPence }.take(6)
 
+            val oneOffs = oneOffLines.mapNotNull { (o, l) ->
+                val u = usual[l.name] ?: return@mapNotNull null
+                val s = shelf(l)
+                if (s >= u) return@mapNotNull null // only the cheap ones are bargains
+                val usualTotal = (u * l.quantity * 100).roundToLong()
+                Bargain(l.name, o.shop, o.date, l.quantity, l.paidPence, (usualTotal - l.paidPence).coerceAtLeast(0), (u * 100).roundToLong())
+            }.sortedByDescending { it.pctOff }.take(6)
+
             return Trends(
                 windowStart = start, windowEnd = end, shops = shops, months = months,
                 spendPence = spend, shopCount = inWindow.size, perWeekPence = (spend / 52.0).roundToLong(),
@@ -136,6 +165,7 @@ data class Trends(
                 risers = moves.filter { it.pct > 0.5 }.sortedByDescending { it.pct }.take(8),
                 fallers = moves.filter { it.pct < -0.5 }.sortedBy { it.pct }.take(5),
                 index = index, staples = staples, totalShops = done.size, bargains = bargains,
+                oneOffs = oneOffs, oneOffCount = oneOffLines.size,
             )
         }
 
@@ -148,10 +178,17 @@ data class Trends(
         ): List<Pairing> = priced.groupBy { it.second.name }.mapNotNull { (name, v) ->
             val va = v.filter { a(it.first.date) }; val vb = v.filter { b(it.first.date) }
             if (va.isEmpty() || vb.isEmpty()) return@mapNotNull null
-            fun mean(l: List<Pair<Order, Line>>, f: (Line) -> Double) = l.sumOf { f(it.second) * it.second.quantity } / l.sumOf { it.second.quantity }
-            val sA = mean(va, shelf); val sB = mean(vb, shelf); val pA = mean(va, paid); val pB = mean(vb, paid)
+            // The middle price in each period, so one odd purchase can't move it much.
+            fun mid(l: List<Pair<Order, Line>>, f: (Line) -> Double) = median(l.map { f(it.second) })
+            val sA = mid(va, shelf); val sB = mid(vb, shelf); val pA = mid(va, paid); val pB = mid(vb, paid)
             if (sA <= 0 || pA <= 0 || sB <= 0 || pB <= 0) return@mapNotNull null
             Pairing(name, sA, sB, pA, pB, (va + vb).sumOf { it.second.paidPence }.toDouble(), va.size + vb.size)
+        }
+
+        private fun median(v: List<Double>): Double {
+            if (v.isEmpty()) return 0.0
+            val s = v.sorted()
+            return if (s.size % 2 == 1) s[s.size / 2] else (s[s.size / 2 - 1] + s[s.size / 2]) / 2
         }
 
         private fun weighted(p: List<Pairing>, ratio: (Pairing) -> Double): Double? {
@@ -161,8 +198,12 @@ data class Trends(
             return (exp(p.sumOf { it.weight * ln(ratio(it)) } / w) - 1) * 100
         }
 
-        /** Variable-weight items swing with the weight, not the price. */
-        private fun usable(name: String) = !Regex("approx|loose|per kg", RegexOption.IGNORE_CASE).containsMatchIn(name)
+        /**
+         * Items sold by approximate weight ("roasting joint, approx 1.4kg") cost whatever that
+         * one weighed, so their price says nothing about inflation. Loose fruit and veg are
+         * fine: they're priced per item or per kg, and both compare like for like.
+         */
+        private fun usable(name: String) = !Regex("approx", RegexOption.IGNORE_CASE).containsMatchIn(name)
 
         private val brandWords = Regex(
             "\\b(sainsbury'?s|tesco|finest|taste the difference|ttd|asda|extra special|morrisons|the best|waitrose|essential|m&s|iceland|by sainsbury'?s|stamford street co\\.?|nightingale farms|rosedene farms|hearty food co\\.?)\\b",

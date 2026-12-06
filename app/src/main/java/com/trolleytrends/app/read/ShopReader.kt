@@ -55,6 +55,9 @@ class ShopReader(
     val state: StateFlow<ReadState> = _state
     private val _url = MutableStateFlow("")
     val url: StateFlow<String> = _url
+    private val _loading = MutableStateFlow(0)
+    /** Page load progress, 0 to 100, for the loading bar. */
+    val loading: StateFlow<Int> = _loading
 
     private val origins = shop.allowedHosts.map { "https://$it" }.toSet()
     private var docStart = false
@@ -74,6 +77,9 @@ class ShopReader(
         settings.userAgentString = settings.userAgentString.replace("; wv", "")
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+        webChromeClient = object : android.webkit.WebChromeClient() {
+            override fun onProgressChanged(view: WebView, newProgress: Int) { _loading.value = newProgress }
+        }
         webViewClient = object : WebViewClient() {
             override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                 _url.value = url

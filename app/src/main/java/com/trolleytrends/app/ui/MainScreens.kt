@@ -253,6 +253,7 @@ fun PricesScreen(m: AppModel) {
             }
             Text(
                 "${t.up} of the ${t.inflationItems} products you bought in both periods went up, ${t.flat} held and ${t.down} got cheaper." +
+                    (if (t.oneOffCount > 0) " ${t.oneOffCount} one-off prices, like Christmas price wars, are left out so they don't skew this." else "") +
                     (uk?.let { " UK figure: ${it.source}." } ?: ""),
                 style = Small, color = P.muted, modifier = Modifier.padding(top = 6.dp),
             )
@@ -337,6 +338,22 @@ fun TrolleyScreen(m: AppModel) {
                     }
                     val colours = listOf(P.beet, P.leaf, P.lemon, P.muted)
                     Track(t.shops.mapIndexed { k, shop -> (s.byShop[shop] ?: 0).toFloat() / t.totalShops.coerceAtLeast(1) to colours[k % colours.size] }, Modifier.padding(top = 6.dp))
+                }
+            }
+        }
+        if (t.oneOffs.isNotEmpty()) {
+            SectionTitle("Rare prices", "Way below what these usually cost you. Kept out of your inflation figure.")
+            Panel(padding = 14.dp) {
+                t.oneOffs.forEachIndexed { i, b ->
+                    if (i > 0) Divider()
+                    ListRow {
+                        ShopDot(b.shop)
+                        TwoLines(b.name, "${b.date.format(dayFmt)} · usually ${money(b.usualPence ?: 0, true)}", Modifier.weight(1f))
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(money((b.paidPence / b.quantity).toLong(), true), fontWeight = FontWeight.Bold, color = P.good)
+                            Text("${b.pctOff}% off", style = Small, color = P.muted)
+                        }
+                    }
                 }
             }
         }
