@@ -31,6 +31,8 @@ fun TrolleyApp() {
     TrolleyTheme {
         val m: AppModel = viewModel()
         val s = m.screen
+        // Each time the app comes to the front, check for an update (at most hourly).
+        androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_START) { m.checkOnline() }
         BackHandler(enabled = s !is Screen.Main || s.tab != 0) {
             if (!m.back()) m.home(0)
         }

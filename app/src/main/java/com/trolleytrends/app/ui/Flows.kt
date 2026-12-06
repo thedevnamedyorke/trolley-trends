@@ -417,7 +417,10 @@ fun AboutScreen(m: AppModel) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("Trolley Trends", style = Display, color = P.ink)
             Text("Version ${BuildConfig.VERSION_NAME}", style = Small, color = P.muted)
-            m.update?.let { Text("Version $it is available. Open the home screen banner to download it.", color = P.beet, fontWeight = FontWeight.SemiBold) }
+            val ctx = LocalContext.current
+            if (m.update != null) PrimaryButton("Download version ${m.update}", Modifier.fillMaxWidth()) {
+                ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(com.trolleytrends.app.data.DOWNLOAD_URL)))
+            } else GhostButton("Check for updates", Modifier.fillMaxWidth()) { m.checkOnline(force = true) }
             Panel {
                 Text("Your privacy", style = Heading, color = P.ink)
                 listOf(

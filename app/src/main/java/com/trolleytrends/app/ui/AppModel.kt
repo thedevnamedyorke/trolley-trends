@@ -49,8 +49,20 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             val (r, o) = withContext(Dispatchers.IO) { rulesRepo.load() to store.load() }
             rules = r
             applyOrders(o)
+        }
+        checkOnline()
+    }
+
+    private var lastCheck = 0L
+
+    /** Looks for newer reading rules and a newer app version. Runs on every open, at most hourly. */
+    fun checkOnline(force: Boolean = false) {
+        val now = System.currentTimeMillis()
+        if (!force && now - lastCheck < 60 * 60 * 1000) return
+        lastCheck = now
+        viewModelScope.launch {
             withContext(Dispatchers.IO) { if (rulesRepo.refresh()) rulesRepo.load() else null }?.let { rules = it }
-            update = withContext(Dispatchers.IO) { newerVersion(BuildConfig.VERSION_NAME) }
+            withContext(Dispatchers.IO) { newerVersion(BuildConfig.VERSION_NAME) }?.let { update = it }
         }
     }
 
