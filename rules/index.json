@@ -1,0 +1,8 @@
+{
+  "indexVersion": 1,
+  "shops": [
+    { "shop": "sainsburys", "name": "Sainsbury's", "file": "sainsburys.json", "rulesVersion": 1, "minEngineVersion": 1, "enabled": true },
+    { "shop": "tesco", "name": "Tesco", "file": "tesco.json", "rulesVersion": 1, "minEngineVersion": 1, "enabled": true }
+  ],
+  "comingSoon": ["asda", "morrisons", "waitrose", "iceland", "ocado"]
+}

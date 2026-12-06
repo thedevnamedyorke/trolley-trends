@@ -1,0 +1,55 @@
+{
+  "order": {
+    "shop": "tesco",
+    "orderId": "1234-5678-901",
+    "date": "2026-11-10",
+    "status": "delivered",
+    "totalPence": 1296,
+    "savedPence": 420,
+    "items": [
+      {
+        "name": "Tesco Baby Corn 130G",
+        "quantity": 1,
+        "paidPence": 98,
+        "savedPence": null,
+        "promo": null
+      },
+      {
+        "name": "Example Greek Style Yogurt 450g",
+        "quantity": 2,
+        "paidPence": 590,
+        "savedPence": null,
+        "promo": "£2.95 Clubcard Price"
+      },
+      {
+        "name": "Tesco Prime Cuts Honey Roast Ham 120g",
+        "quantity": 2,
+        "paidPence": 350,
+        "savedPence": null,
+        "promo": "Any 2 for £3.50 Clubcard Price - Selected Tesco Sliced Cooked Meat"
+      },
+      {
+        "name": "FREE SAMPLE - Example Baked Beans 220G",
+        "quantity": 1,
+        "paidPence": 0,
+        "savedPence": null,
+        "promo": "CC 100% OFF FREE SAMPLE - Buy 1 Get 100% On Samples"
+      },
+      {
+        "name": "Tesco Whole Cucumber Each",
+        "quantity": 2,
+        "paidPence": 158,
+        "savedPence": null,
+        "promo": "79p Clubcard Price"
+      },
+      {
+        "name": "Tesco Limes Minimum 5 Pack",
+        "quantity": 1,
+        "paidPence": 100,
+        "savedPence": null,
+        "promo": null
+      }
+    ]
+  },
+  "problems": []
+}

@@ -1,0 +1,32 @@
+{
+  "orders": [
+    {
+      "order_uid": "1000000003",
+      "status": "scheduled",
+      "order_type": "delivery",
+      "total": 64.2,
+      "slot_start_time": "2026-12-08T19:00:00Z",
+      "slot_end_time": "2026-12-08T20:00:00Z",
+      "delivery_address": { "nickname": "home", "street": "Example Road", "building_number": "1", "postcode": "ZZ99 9ZZ" }
+    },
+    {
+      "order_uid": "1000000002",
+      "status": "previous",
+      "order_type": "delivery",
+      "total": 17.6,
+      "slot_start_time": "2026-11-24T19:00:00Z",
+      "slot_end_time": "2026-11-24T20:00:00Z",
+      "delivery_address": { "nickname": "home", "street": "Example Road", "building_number": "1", "postcode": "ZZ99 9ZZ" }
+    },
+    {
+      "order_uid": "1000000001",
+      "status": "previous",
+      "order_type": "delivery",
+      "total": 103.45,
+      "slot_start_time": "2026-06-30T23:30:00Z",
+      "slot_end_time": "2026-07-01T00:30:00Z",
+      "delivery_address": { "nickname": "home", "street": "Example Road", "building_number": "1", "postcode": "ZZ99 9ZZ" }
+    }
+  ],
+  "controls": { "total_record_count": 3, "returned_record_count": 3, "page": { "active": 1, "first": 1, "last": 1, "size": 10 } }
+}

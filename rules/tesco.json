@@ -1,0 +1,72 @@
+{
+  "$schema": "./schema.json",
+  "shop": "tesco",
+  "name": "Tesco",
+  "rulesVersion": 1,
+  "minEngineVersion": 1,
+  "signIn": {
+    "startUrl": "https://www.tesco.com/shop/en-GB/orders/recent",
+    "signedInWhen": { "urlStartsWith": "https://www.tesco.com/shop/en-GB/orders" },
+    "allowedHosts": ["www.tesco.com"]
+  },
+  "orderList": {
+    "acquire": {
+      "strategy": "fetch",
+      "url": "https://www.tesco.com/shop/en-GB/orders/recent?page=1&pageSize=100",
+      "as": "html"
+    },
+    "extract": {
+      "format": "html-regex",
+      "pattern": "/shop/en-GB/orders/([0-9]{3,5}(?:-[0-9]{2,5}){2})/receipt",
+      "group": 1
+    }
+  },
+  "orderDetail": {
+    "acquire": {
+      "strategy": "fetch",
+      "url": "https://www.tesco.com/shop/en-GB/orders/{orderId}/receipt",
+      "as": "text",
+      "textOf": "main",
+      "pauseMs": 400
+    },
+    "extract": {
+      "format": "text-lines",
+      "order": {
+        "orderId": { "regex": "Order number:\\s*([0-9-]+)" },
+        "date": {
+          "regex": "(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) (\\d{1,2} [A-Z][a-z]+)",
+          "group": 2,
+          "weekdayGroup": 1,
+          "type": "date",
+          "pattern": "d MMMM"
+        },
+        "status": { "const": "delivered" },
+        "total": { "regex": "\\nTotal\\n\\s*£([\\d.,]+)", "type": "money" },
+        "saved": { "regex": "Including savings of\\s*£([\\d.,]+)", "type": "money" }
+      },
+      "items": {
+        "between": { "start": ["Order number:"], "end": ["Payment summary"] },
+        "anchor": { "regex": "^£[\\d.,]+$" },
+        "fields": {
+          "name": { "offset": -1 },
+          "paid": { "offset": 0, "regex": "^£([\\d.,]+)$" },
+          "quantity": { "offset": 1, "regex": "^Quantity: ([\\d.]+)" },
+          "promo": {
+            "offset": 2,
+            "regex": "^(.*Clubcard Price.*|Offer applied|Any \\d+ for .*|CC \\d+% OFF.*)$",
+            "optional": true,
+            "notBeforeAnchor": true
+          }
+        },
+        "skipIf": [
+          { "offset": 2, "equals": ["Substituted with:", "Item refunded"] },
+          { "offset": -1, "equals": ["You paid"] }
+        ]
+      }
+    }
+  },
+  "checks": {
+    "minItems": 1,
+    "itemsVsTotal": { "tolerancePence": 1000 }
+  }
+}

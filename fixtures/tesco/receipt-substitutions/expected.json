@@ -1,0 +1,41 @@
+{
+  "order": {
+    "shop": "tesco",
+    "orderId": "2345-6789-012",
+    "date": "2026-08-07",
+    "status": "delivered",
+    "totalPence": 1565,
+    "savedPence": 325,
+    "items": [
+      {
+        "name": "Example Almond Granola 350g",
+        "quantity": 1,
+        "paidPence": 315,
+        "savedPence": null,
+        "promo": null
+      },
+      {
+        "name": "Tesco Pak Choi 250G",
+        "quantity": 1,
+        "paidPence": 155,
+        "savedPence": null,
+        "promo": null
+      },
+      {
+        "name": "Tesco Strawberries 600G",
+        "quantity": 2,
+        "paidPence": 600,
+        "savedPence": null,
+        "promo": "Offer applied"
+      },
+      {
+        "name": "Tesco Blueberries 150G",
+        "quantity": 3,
+        "paidPence": 495,
+        "savedPence": null,
+        "promo": "Offer applied"
+      }
+    ]
+  },
+  "problems": []
+}

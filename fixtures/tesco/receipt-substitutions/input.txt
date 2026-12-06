@@ -1,0 +1,55 @@
+Orders and returns
+Order receipt
+Order receipt
+Delivery details
+Home Delivery
+.
+Friday 7 August, 8–9pm
+
+1 Example Road, ZZ99 9ZZ
+
+Order number: 2345-6789-012
+
+Substitutions
+If we don't have an item you want, our pickers choose a similar alternative. Some offers may no longer apply.
+Example Nutty Granola 380G
+£3.15
+Quantity: 1
+Substituted with:
+Example Almond Granola 350g
+£3.15
+Quantity: 1
+You paid
+£3.15
+Rest of your items
+Fridge
+Tesco Pak Choi 250G
+£1.55
+Quantity: 1
+Tesco Strawberries 600G
+£6.00
+Quantity: 2
+
+Offer applied
+
+Tesco Sweetcorn Cobettes 4 Pack
+£1.29
+Quantity: 1
+Item refunded
+Tesco Blueberries 150G
+£4.95
+Quantity: 3
+
+Offer applied
+
+Payment summary
+Items
+7
+Subtotal
+£15.65
+Including savings of
+£3.25
+Pick, pack and deliver
+£0.00
+Total
+£15.65

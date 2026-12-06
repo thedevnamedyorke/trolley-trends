@@ -1,0 +1,7 @@
+{
+  "kind": "orderDetail",
+  "input": "input.txt",
+  "fetchedAt": "2026-12-04",
+  "ref": { "orderId": "3456-7890-12" },
+  "note": "Pretend Tesco renamed 'Quantity:' to 'Qty'. The rules should find no items and report a problem, which is what triggers a fix."
+}

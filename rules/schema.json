@@ -1,0 +1,287 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/thedevnamedyorke/trolley-trends/rules/schema.json",
+  "title": "Trolley Trends supermarket rules",
+  "description": "How to fetch one supermarket's order history in the app's WebView (acquire) and turn it into orders and items (extract). See docs/rules-spec.md.",
+  "type": "object",
+  "required": ["shop", "name", "rulesVersion", "signIn", "orderList", "orderDetail"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "shop": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string" },
+    "rulesVersion": { "type": "integer", "minimum": 1 },
+    "minEngineVersion": { "type": "integer", "minimum": 1 },
+    "signIn": {
+      "type": "object",
+      "required": ["startUrl", "signedInWhen", "allowedHosts"],
+      "properties": {
+        "startUrl": { "type": "string", "format": "uri" },
+        "signedInWhen": {
+          "type": "object",
+          "properties": { "urlStartsWith": { "type": "string" } },
+          "additionalProperties": false
+        },
+        "allowedHosts": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+      },
+      "additionalProperties": false
+    },
+    "orderList": {
+      "type": "object",
+      "required": ["acquire", "extract"],
+      "properties": {
+        "acquire": { "$ref": "#/$defs/acquire" },
+        "extract": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["format", "fields"],
+              "properties": {
+                "format": { "const": "json" },
+                "records": { "type": "string" },
+                "fields": {
+                  "type": "object",
+                  "required": ["orderId"],
+                  "properties": {
+                    "orderId": { "$ref": "#/$defs/jsonField" },
+                    "date": { "$ref": "#/$defs/jsonField" },
+                    "status": { "$ref": "#/$defs/jsonField" },
+                    "total": { "$ref": "#/$defs/jsonField" }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "required": ["format", "pattern"],
+              "properties": {
+                "format": { "const": "html-regex" },
+                "pattern": { "type": "string" },
+                "group": { "type": "integer", "minimum": 0 }
+              },
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "orderDetail": {
+      "type": "object",
+      "required": ["acquire", "extract"],
+      "properties": {
+        "acquire": { "$ref": "#/$defs/acquire" },
+        "extract": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["format", "items"],
+              "properties": {
+                "format": { "const": "json" },
+                "order": { "$ref": "#/$defs/orderFieldsJson" },
+                "items": {
+                  "type": "object",
+                  "required": ["fields"],
+                  "properties": {
+                    "records": { "type": "string" },
+                    "fields": { "$ref": "#/$defs/itemFieldsJson" }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "required": ["format", "items"],
+              "properties": {
+                "format": { "const": "text-lines" },
+                "order": { "$ref": "#/$defs/orderFieldsText" },
+                "items": {
+                  "type": "object",
+                  "required": ["anchor", "fields"],
+                  "properties": {
+                    "between": {
+                      "type": "object",
+                      "properties": {
+                        "start": { "type": "array", "items": { "type": "string" } },
+                        "end": { "type": "array", "items": { "type": "string" } }
+                      },
+                      "additionalProperties": false
+                    },
+                    "anchor": {
+                      "type": "object",
+                      "required": ["regex"],
+                      "properties": { "regex": { "type": "string" } },
+                      "additionalProperties": false
+                    },
+                    "fields": {
+                      "type": "object",
+                      "required": ["name", "paid"],
+                      "properties": {
+                        "name": { "$ref": "#/$defs/lineField" },
+                        "quantity": { "$ref": "#/$defs/lineField" },
+                        "paid": { "$ref": "#/$defs/lineField" },
+                        "saved": { "$ref": "#/$defs/lineField" },
+                        "promo": { "$ref": "#/$defs/lineField" }
+                      },
+                      "additionalProperties": false
+                    },
+                    "skipIf": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["offset"],
+                        "properties": {
+                          "offset": { "type": "integer" },
+                          "equals": { "type": "array", "items": { "type": "string" } },
+                          "regex": { "type": "string" }
+                        },
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "checks": {
+      "type": "object",
+      "properties": {
+        "minItems": { "type": "integer", "minimum": 0 },
+        "itemsVsTotal": {
+          "type": "object",
+          "properties": { "tolerancePence": { "type": "integer", "minimum": 0 } },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "acquire": {
+      "type": "object",
+      "required": ["strategy"],
+      "properties": {
+        "strategy": { "enum": ["capture", "fetch"] },
+        "open": { "type": "string" },
+        "navigate": { "enum": ["load", "spa"] },
+        "path": { "type": "string" },
+        "url": { "type": "string" },
+        "capture": { "type": "string", "description": "Regex for the address of the site's own request whose response holds the data." },
+        "nextPage": {
+          "type": "object",
+          "properties": {
+            "click": { "type": "string" },
+            "maxPages": { "type": "integer", "minimum": 1 }
+          },
+          "additionalProperties": false
+        },
+        "as": { "enum": ["html", "text", "json"] },
+        "textOf": { "type": "string", "description": "CSS selector whose visible text is kept when as is text." },
+        "waitMs": { "type": "integer", "minimum": 0 },
+        "pauseMs": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "valueOptions": {
+      "type": "object",
+      "properties": {
+        "type": { "enum": ["string", "number", "money", "date"] },
+        "map": { "type": "object", "additionalProperties": { "type": "string" } },
+        "mapDefault": { "type": "string" },
+        "negate": { "type": "boolean" },
+        "default": {},
+        "const": {},
+        "zone": { "type": "string" },
+        "pattern": { "type": "string" }
+      }
+    },
+    "jsonField": {
+      "oneOf": [
+        { "type": "string" },
+        {
+          "allOf": [
+            { "$ref": "#/$defs/valueOptions" },
+            { "type": "object", "properties": { "path": { "type": "string" } } }
+          ]
+        }
+      ]
+    },
+    "textField": {
+      "oneOf": [
+        { "type": "string" },
+        {
+          "allOf": [
+            { "$ref": "#/$defs/valueOptions" },
+            {
+              "type": "object",
+              "properties": {
+                "regex": { "type": "string" },
+                "group": { "type": "integer", "minimum": 0 },
+                "weekdayGroup": { "type": "integer", "minimum": 1 }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "lineField": {
+      "allOf": [
+        { "$ref": "#/$defs/valueOptions" },
+        {
+          "type": "object",
+          "properties": {
+            "offset": { "type": "integer" },
+            "regex": { "type": "string" },
+            "group": { "type": "integer", "minimum": 0 },
+            "optional": { "type": "boolean" },
+            "notBeforeAnchor": { "type": "boolean" }
+          }
+        }
+      ]
+    },
+    "orderFieldsJson": {
+      "type": "object",
+      "properties": {
+        "orderId": { "$ref": "#/$defs/jsonField" },
+        "date": { "$ref": "#/$defs/jsonField" },
+        "status": { "$ref": "#/$defs/jsonField" },
+        "total": { "$ref": "#/$defs/jsonField" },
+        "saved": { "$ref": "#/$defs/jsonField" }
+      },
+      "additionalProperties": false
+    },
+    "orderFieldsText": {
+      "type": "object",
+      "properties": {
+        "orderId": { "$ref": "#/$defs/textField" },
+        "date": { "$ref": "#/$defs/textField" },
+        "status": { "$ref": "#/$defs/textField" },
+        "total": { "$ref": "#/$defs/textField" },
+        "saved": { "$ref": "#/$defs/textField" }
+      },
+      "additionalProperties": false
+    },
+    "itemFieldsJson": {
+      "type": "object",
+      "required": ["name", "paid"],
+      "properties": {
+        "name": { "$ref": "#/$defs/jsonField" },
+        "quantity": { "$ref": "#/$defs/jsonField" },
+        "paid": { "$ref": "#/$defs/jsonField" },
+        "saved": { "$ref": "#/$defs/jsonField" },
+        "promo": { "$ref": "#/$defs/jsonField" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

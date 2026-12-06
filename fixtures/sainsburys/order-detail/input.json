@@ -1,0 +1,61 @@
+{
+  "order_uid": "1000000002",
+  "status": "previous",
+  "order_type": "delivery",
+  "total": 17.6,
+  "sub_total": 18.1,
+  "vouchers_savings": -0.5,
+  "savings": -5.12,
+  "slot_start_time": "2026-11-24T19:00:00Z",
+  "slot_price": 0,
+  "delivery_address": { "nickname": "home", "street": "Example Road", "building_number": "1", "town": "Exampleton", "postcode": "ZZ99 9ZZ" },
+  "order_items": [
+    {
+      "quantity": 1, "uom": "ea", "sub_total": 1.4,
+      "product": {
+        "product_uid": "900001", "product_type": "BASIC", "name": "Example Cocktail Beetroot 200g",
+        "adjustment": [{ "currency": "GBP", "usage": "Discount", "amount": "-0.12", "description": "N4E" }],
+        "totalAdjustment": { "value": "-0.12", "currency": "GBP" },
+        "xiamou_promo_strap_line": ""
+      }
+    },
+    {
+      "quantity": 2, "uom": "C62", "sub_total": 1.2,
+      "product": {
+        "product_uid": "900002", "product_type": "LOOSE", "name": "Example Loose Broccoli",
+        "adjustment": null, "totalAdjustment": { "value": "0", "currency": "GBP" },
+        "xiamou_promo_strap_line": ""
+      }
+    },
+    {
+      "quantity": 2, "uom": "ea", "sub_total": 5,
+      "product": {
+        "product_uid": "900003", "product_type": "BASIC", "name": "Example Strawberries 400g",
+        "adjustment": null, "totalAdjustment": { "value": "-1.00", "currency": "GBP" },
+        "xiamou_promo_strap_line": "Your nectar price", "is_your_nectar_price": true
+      }
+    },
+    {
+      "quantity": 1, "uom": "ea", "sub_total": 8,
+      "product": {
+        "product_uid": "900004", "product_type": "BASIC", "name": "Example Cola 24 x 330ml Cans",
+        "adjustment": [{ "currency": "GBP", "usage": "Discount", "amount": "-4", "description": "Buy 1 save 33%" }],
+        "totalAdjustment": { "value": "-4", "currency": "GBP" },
+        "xiamou_promo_strap_line": "Buy 1 save 33%"
+      }
+    },
+    {
+      "quantity": 0, "uom": "ea", "sub_total": 0,
+      "product": {
+        "product_uid": "900005", "product_type": "BASIC", "name": "Example Bananas x5 (removed)",
+        "adjustment": null, "totalAdjustment": { "value": "0", "currency": "GBP" }
+      }
+    },
+    {
+      "quantity": 1, "uom": "ea", "sub_total": 2.5,
+      "product": {
+        "product_uid": "900006", "product_type": "BASIC", "name": "Example Muesli 560g"
+      }
+    }
+  ]
+}

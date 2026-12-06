@@ -1,0 +1,14 @@
+{
+  "order": {
+    "shop": "tesco",
+    "orderId": "3456-7890-12",
+    "date": "2025-12-29",
+    "status": "delivered",
+    "totalPence": 4010,
+    "savedPence": null,
+    "items": []
+  },
+  "problems": [
+    "found 0 items, expected at least 1"
+  ]
+}

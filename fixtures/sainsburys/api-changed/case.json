@@ -1,0 +1,6 @@
+{
+  "kind": "orderDetail",
+  "input": "input.json",
+  "fetchedAt": "2026-12-04",
+  "note": "Pretend Sainsbury's renamed order_items to lines. The rules should find no items and report a problem."
+}

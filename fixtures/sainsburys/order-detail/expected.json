@@ -1,0 +1,48 @@
+{
+  "order": {
+    "shop": "sainsburys",
+    "orderId": "1000000002",
+    "date": "2026-11-24",
+    "status": "delivered",
+    "totalPence": 1760,
+    "savedPence": 512,
+    "items": [
+      {
+        "name": "Example Cocktail Beetroot 200g",
+        "quantity": 1,
+        "paidPence": 140,
+        "savedPence": 12,
+        "promo": null
+      },
+      {
+        "name": "Example Loose Broccoli",
+        "quantity": 2,
+        "paidPence": 120,
+        "savedPence": 0,
+        "promo": null
+      },
+      {
+        "name": "Example Strawberries 400g",
+        "quantity": 2,
+        "paidPence": 500,
+        "savedPence": 100,
+        "promo": "Your nectar price"
+      },
+      {
+        "name": "Example Cola 24 x 330ml Cans",
+        "quantity": 1,
+        "paidPence": 800,
+        "savedPence": 400,
+        "promo": "Buy 1 save 33%"
+      },
+      {
+        "name": "Example Muesli 560g",
+        "quantity": 1,
+        "paidPence": 250,
+        "savedPence": 0,
+        "promo": null
+      }
+    ]
+  },
+  "problems": []
+}

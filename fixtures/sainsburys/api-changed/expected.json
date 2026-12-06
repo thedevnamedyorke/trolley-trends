@@ -1,0 +1,14 @@
+{
+  "order": {
+    "shop": "sainsburys",
+    "orderId": "1000000004",
+    "date": "2026-11-24",
+    "status": "delivered",
+    "totalPence": 1760,
+    "savedPence": 512,
+    "items": []
+  },
+  "problems": [
+    "found 0 items, expected at least 1"
+  ]
+}

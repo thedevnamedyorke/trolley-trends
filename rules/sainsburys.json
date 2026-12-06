@@ -1,0 +1,64 @@
+{
+  "$schema": "./schema.json",
+  "shop": "sainsburys",
+  "name": "Sainsbury's",
+  "rulesVersion": 1,
+  "minEngineVersion": 1,
+  "signIn": {
+    "startUrl": "https://www.sainsburys.co.uk/gol-ui/my-account/orders",
+    "signedInWhen": { "urlStartsWith": "https://www.sainsburys.co.uk/gol-ui/my-account/orders" },
+    "allowedHosts": ["www.sainsburys.co.uk", "account.sainsburys.co.uk"]
+  },
+  "orderList": {
+    "acquire": {
+      "strategy": "capture",
+      "open": "https://www.sainsburys.co.uk/gol-ui/my-account/orders",
+      "capture": "/groceries-api/gol-services/order/v1/order\\?",
+      "nextPage": { "click": "a[href='#{page}']", "maxPages": 30 },
+      "waitMs": 2500
+    },
+    "extract": {
+      "format": "json",
+      "records": "orders",
+      "fields": {
+        "orderId": "order_uid",
+        "date": { "path": "slot_start_time", "type": "date" },
+        "status": { "path": "status", "map": { "previous": "delivered", "scheduled": "booked" }, "mapDefault": "other" },
+        "total": { "path": "total", "type": "money" }
+      }
+    }
+  },
+  "orderDetail": {
+    "acquire": {
+      "strategy": "capture",
+      "navigate": "spa",
+      "path": "/gol-ui/my-account/orders/{orderId}",
+      "capture": "/groceries-api/gol-services/order/v1/order/{orderId}\\?",
+      "waitMs": 2200
+    },
+    "extract": {
+      "format": "json",
+      "order": {
+        "orderId": "order_uid",
+        "date": { "path": "slot_start_time", "type": "date" },
+        "status": { "path": "status", "map": { "previous": "delivered", "scheduled": "booked" }, "mapDefault": "other" },
+        "total": { "path": "total", "type": "money" },
+        "saved": { "path": "savings", "type": "money", "negate": true }
+      },
+      "items": {
+        "records": "order_items",
+        "fields": {
+          "name": "product.name",
+          "quantity": { "path": "quantity", "type": "number" },
+          "paid": { "path": "sub_total", "type": "money" },
+          "saved": { "path": "product.totalAdjustment.value", "type": "money", "negate": true, "default": 0 },
+          "promo": "product.xiamou_promo_strap_line"
+        }
+      }
+    }
+  },
+  "checks": {
+    "minItems": 1,
+    "itemsVsTotal": { "tolerancePence": 2000 }
+  }
+}
