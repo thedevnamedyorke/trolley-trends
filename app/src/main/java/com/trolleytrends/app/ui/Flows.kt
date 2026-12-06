@@ -192,6 +192,15 @@ fun ConnectScreen(m: AppModel, shopId: String) {
     DisposableEffect(reader) { onDispose { reader.destroy() } }
     val state by reader.state.collectAsState()
     val url by reader.url.collectAsState()
+    // Keep the screen on while reading: Android pauses the page when the screen goes off.
+    val view = androidx.compose.ui.platform.LocalView.current
+    val reading = state is ReadState.Reading
+    DisposableEffect(reading) {
+        view.keepScreenOn = reading
+        onDispose { view.keepScreenOn = false }
+    }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { reader.onBackground() }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_START) { reader.onForeground() }
 
     Box(Modifier.fillMaxSize().background(P.bg)) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
@@ -256,7 +265,7 @@ private fun ReadingOverlay(shop: String, s: ReadState, onDone: () -> Unit, onRet
                     }
                 }
                 Spacer(Modifier.weight(1f))
-                Text("Keep the app open. Everything stays on this phone.", color = P.onBeetMuted, style = Small)
+                Text("The screen stays on while this runs. If you leave the app it pauses, and carries on when you come back. Everything stays on this phone.", color = P.onBeetMuted, style = Small)
             }
             is ReadState.Done -> {
                 Text(if (s.newOrders > 0) "All done" else "You're up to date", style = Display, color = Color.White)

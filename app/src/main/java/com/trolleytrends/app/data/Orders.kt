@@ -26,6 +26,8 @@ data class Order(
     val totalPence: Long,
     val savedPence: Long?,
     val lines: List<Line>,
+    /** Left out of the trends by the user, e.g. a one-off party shop. Kept, so it can be put back. */
+    val excluded: Boolean = false,
 ) {
     val key get() = "$shop/$orderId"
 
@@ -33,6 +35,7 @@ data class Order(
         .put("shop", shop).put("orderId", orderId).put("date", date.toString())
         .put("status", status).put("channel", channel).put("totalPence", totalPence)
         .put("savedPence", savedPence ?: JSONObject.NULL)
+        .put("excluded", excluded)
         .put("lines", JSONArray().apply {
             lines.forEach {
                 put(JSONObject().put("name", it.name).put("quantity", it.quantity).put("paidPence", it.paidPence)
@@ -51,6 +54,7 @@ data class Order(
                 channel = o.optString("channel", "online"),
                 totalPence = o.getLong("totalPence"),
                 savedPence = if (o.isNull("savedPence")) null else o.getLong("savedPence"),
+                excluded = o.optBoolean("excluded", false),
                 lines = (0 until arr.length()).map { i ->
                     val l = arr.getJSONObject(i)
                     Line(
@@ -101,10 +105,25 @@ class OrderStore(context: Context, name: String = "orders.json") {
     fun upsert(newOrders: List<Order>): List<Order> {
         val map = LinkedHashMap<String, Order>()
         load().forEach { map[it.key] = it }
-        newOrders.forEach { map[it.key] = it }
+        // A re-read keeps the user's choice to leave an order out.
+        newOrders.forEach { map[it.key] = it.copy(excluded = it.excluded || map[it.key]?.excluded == true) }
         val all = map.values.toList()
         save(all)
         return all
+    }
+
+    @Synchronized
+    fun setExcluded(key: String, excluded: Boolean): List<Order> {
+        val all = load().map { if (it.key == key) it.copy(excluded = excluded) else it }
+        save(all)
+        return all
+    }
+
+    @Synchronized
+    fun delete(key: String): List<Order> {
+        val left = load().filter { it.key != key }
+        save(left)
+        return left
     }
 
     @Synchronized

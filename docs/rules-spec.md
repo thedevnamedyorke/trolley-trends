@@ -29,6 +29,8 @@ One JSON file per supermarket in `rules/`, validated by `rules/schema.json`.
 | `as` | `html` keeps the page source, `text` keeps visible text |
 | `textOf` | CSS selector whose visible text is kept when `as` is `text` |
 | `waitMs`, `pauseMs` | How long to wait for a response, and pause between orders |
+| `concurrency` | Orders read at once (up to 6), for `fetch` and `replay` |
+| `replay` | `{ "url", "headersFrom" }`: repeat the site's own API request for each order with the headers it used (e.g. its sign-in token), instead of opening each page. Falls back to opening pages if it fails. |
 
 ## extract (run by the engine)
 

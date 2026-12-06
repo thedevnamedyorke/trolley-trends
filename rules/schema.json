@@ -188,7 +188,18 @@
         "as": { "enum": ["html", "text", "json"] },
         "textOf": { "type": "string", "description": "CSS selector whose visible text is kept when as is text." },
         "waitMs": { "type": "integer", "minimum": 0 },
-        "pauseMs": { "type": "integer", "minimum": 0 }
+        "pauseMs": { "type": "integer", "minimum": 0 },
+        "concurrency": { "type": "integer", "minimum": 1, "maximum": 6, "description": "Orders read at the same time. Ignored when each order needs its own page opened." },
+        "replay": {
+          "type": "object",
+          "description": "Repeat the site's own API request for each order, with the headers the site used, instead of opening each order page. Falls back to opening pages if it fails.",
+          "required": ["url", "headersFrom"],
+          "properties": {
+            "url": { "type": "string" },
+            "headersFrom": { "type": "string", "description": "Regex for the address of a request the site made itself, whose headers are reused." }
+          },
+          "additionalProperties": false
+        }
       },
       "additionalProperties": false
     },

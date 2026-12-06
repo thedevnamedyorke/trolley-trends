@@ -61,7 +61,9 @@ class ShopReader(
 
     private val refs = LinkedHashMap<String, Model.OrderRef>()
     private val read = mutableListOf<Order>()
+    private val unsaved = mutableListOf<Order>()
     private var problems = 0
+    private var background = false
 
     val webView: WebView = WebView(context).apply {
         settings.javaScriptEnabled = true
@@ -115,7 +117,7 @@ class ShopReader(
     /** Starts reading. Called automatically once the user lands on their orders page. */
     fun start() {
         if (_state.value is ReadState.Reading) return
-        refs.clear(); read.clear(); problems = 0
+        refs.clear(); read.clear(); unsaved.clear(); problems = 0
         _state.value = ReadState.Reading("Finding your orders")
         lastMessage = System.currentTimeMillis()
         watchdog()
@@ -137,11 +139,22 @@ class ShopReader(
         webView.evaluateJavascript("$collector;\n$js", null)
     }
 
+    /** The app went to the background (screen off, another app). Reading may pause there. */
+    fun onBackground() { background = true }
+
+    /** Back in front: wake the page up and give it time to carry on before calling it stuck. */
+    fun onForeground() {
+        background = false
+        webView.onResume()
+        webView.resumeTimers()
+        lastMessage = System.currentTimeMillis()
+    }
+
     private fun watchdog() {
         main.postDelayed({
             val s = _state.value
             if (s is ReadState.Reading) {
-                if (System.currentTimeMillis() - lastMessage > 90_000) {
+                if (!background && System.currentTimeMillis() - lastMessage > 90_000) {
                     finish(fail = "The site stopped answering. Check you're still signed in and try again.")
                 } else watchdog()
             }
@@ -178,6 +191,9 @@ class ShopReader(
                     if (!res.ok()) problems++
                     val order = Order.fromEngine(shop.name, o)
                     read += order
+                    unsaved += order
+                    // Save as we go, so an interrupted read picks up where it stopped.
+                    if (unsaved.size >= 5) saveNow()
                     _state.value = s.copy(
                         items = s.items + order.lines.size,
                         spentPence = s.spentPence + order.totalPence,
@@ -192,11 +208,21 @@ class ShopReader(
         }
     }
 
+    private fun saveNow() {
+        if (unsaved.isEmpty()) return
+        val batch = unsaved.toList()
+        unsaved.clear()
+        onSaved(store.upsert(batch))
+    }
+
     private fun finish(fail: String? = null) {
-        if (read.isNotEmpty()) onSaved(store.upsert(read))
+        saveNow()
         CookieManager.getInstance().flush()
-        _state.value = if (fail != null && read.isEmpty()) ReadState.Failed(fail)
-        else ReadState.Done(read.size, read.sumOf { it.lines.size }, problems)
+        _state.value = when {
+            fail != null && read.isEmpty() -> ReadState.Failed(fail)
+            fail != null -> ReadState.Failed("$fail ${read.size} orders were saved; try again to read the rest.")
+            else -> ReadState.Done(read.size, read.sumOf { it.lines.size }, problems)
+        }
     }
 
     fun retry() {

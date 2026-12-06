@@ -44,23 +44,34 @@ class RulesRepo(private val context: Context) {
     private val dir = File(context.filesDir, "rules").apply { mkdirs() }
 
     fun load(): RulesSet {
-        val index = read("index.json")?.let { runCatching { JSONObject(it) }.getOrNull() }
-            ?: return RulesSet(emptyList(), emptyList(), null)
+        // Two copies can exist: the one bundled in the app and one downloaded from GitHub.
+        // For each shop, use whichever has the higher rulesVersion.
+        val bundled = runCatching { JSONObject(asset("index.json")!!) }.getOrNull()
+        val cached = File(dir, "index.json").takeIf { it.exists() }?.let { runCatching { JSONObject(it.readText()) }.getOrNull() }
+        val index = listOfNotNull(cached, bundled).maxByOrNull { it.optInt("indexVersion", 1) } ?: return RulesSet(emptyList(), emptyList(), null)
+        fun entries(o: JSONObject?) = o?.optJSONArray("shops")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } } ?: emptyList()
+        val ids = (entries(cached) + entries(bundled)).map { it.getString("shop") }.distinct()
         val shops = mutableListOf<ShopRules>()
-        val arr = index.getJSONArray("shops")
-        for (i in 0 until arr.length()) {
-            val s = arr.getJSONObject(i)
+        for (id in ids) {
+            val c = entries(cached).firstOrNull { it.getString("shop") == id }
+            val b = entries(bundled).firstOrNull { it.getString("shop") == id }
+            val useCached = c != null && File(dir, c.getString("file")).exists() &&
+                (b == null || c.optInt("rulesVersion", 1) >= b.optInt("rulesVersion", 1))
+            val s = (if (useCached) c else b) ?: continue
             if (!s.optBoolean("enabled", true)) continue
             if (s.optInt("minEngineVersion", 1) > Engine.VERSION) continue
-            val text = read(s.getString("file")) ?: continue
+            val text = (if (useCached) File(dir, s.getString("file")).readText() else asset(s.getString("file"))) ?: continue
             val parsed = runCatching { Json.parseObject(text) }.getOrNull() ?: continue
             val engine = runCatching { Engine(parsed) }.getOrNull() ?: continue
-            shops += ShopRules(s.getString("shop"), s.getString("name"), s.optInt("rulesVersion", 1), engine, parsed)
+            shops += ShopRules(id, s.getString("name"), s.optInt("rulesVersion", 1), engine, parsed)
         }
         val soon = index.optJSONArray("comingSoon")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
         val uk = index.optJSONObject("ukFoodInflation")?.let { UkInflation(it.getDouble("percent"), it.optString("month"), it.optString("source")) }
         return RulesSet(shops, soon, uk)
     }
+
+    private fun asset(name: String): String? =
+        runCatching { context.assets.open(name).bufferedReader().use { it.readText() } }.getOrNull()
 
     /** Downloads a newer index and any rules files that changed. Safe to fail: the old copy stays. */
     fun refresh(): Boolean = runCatching {

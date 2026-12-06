@@ -1,8 +1,8 @@
 {
   "indexVersion": 1,
   "shops": [
-    { "shop": "sainsburys", "name": "Sainsbury's", "file": "sainsburys.json", "rulesVersion": 1, "minEngineVersion": 1, "enabled": true },
-    { "shop": "tesco", "name": "Tesco", "file": "tesco.json", "rulesVersion": 1, "minEngineVersion": 1, "enabled": true }
+    { "shop": "sainsburys", "name": "Sainsbury's", "file": "sainsburys.json", "rulesVersion": 2, "minEngineVersion": 1, "enabled": true },
+    { "shop": "tesco", "name": "Tesco", "file": "tesco.json", "rulesVersion": 2, "minEngineVersion": 1, "enabled": true }
   ],
   "ukFoodInflation": { "percent": 0.9, "month": "October 2026", "source": "ONS, food and non-alcoholic beverages, 12-month rate" },
   "comingSoon": ["asda", "morrisons", "waitrose", "iceland", "ocado"]

@@ -2,7 +2,7 @@
   "$schema": "./schema.json",
   "shop": "sainsburys",
   "name": "Sainsbury's",
-  "rulesVersion": 1,
+  "rulesVersion": 2,
   "minEngineVersion": 1,
   "signIn": {
     "startUrl": "https://www.sainsburys.co.uk/gol-ui/my-account/orders",
@@ -34,7 +34,13 @@
       "navigate": "spa",
       "path": "/gol-ui/my-account/orders/{orderId}",
       "capture": "/groceries-api/gol-services/order/v1/order/{orderId}\\?",
-      "waitMs": 2200
+      "replay": {
+        "url": "https://www.sainsburys.co.uk/groceries-api/gol-services/order/v1/order/{orderId}?placed=true",
+        "headersFrom": "/groceries-api/gol-services/order/"
+      },
+      "concurrency": 4,
+      "waitMs": 2200,
+      "pauseMs": 100
     },
     "extract": {
       "format": "json",

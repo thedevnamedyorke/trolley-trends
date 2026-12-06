@@ -44,6 +44,7 @@ fun TrolleyApp() {
                 is Screen.Connect -> ConnectScreen(m, s.shopId)
                 is Screen.Scan -> ScanScreen(m)
                 is Screen.About -> AboutScreen(m)
+                is Screen.Orders -> OrdersScreen(m)
             }
         }
     }
@@ -57,8 +58,15 @@ private fun MainShell(m: AppModel, tab: Int) {
             Text("  Trolley Trends", fontWeight = FontWeight.Bold, fontSize = 19.sp, color = P.ink, modifier = Modifier.weight(1f))
             if (m.sample) Text(
                 "Sample", color = P.beet, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(P.beet.copy(alpha = .12f)).padding(horizontal = 10.dp, vertical = 3.dp),
+                modifier = Modifier.padding(end = 8.dp).clip(RoundedCornerShape(99.dp)).background(P.beet.copy(alpha = .12f)).padding(horizontal = 10.dp, vertical = 3.dp),
             )
+            Row(
+                Modifier.clip(RoundedCornerShape(99.dp)).background(P.card).clickable { m.go(Screen.Scan) }.padding(horizontal = 12.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Glyphs.Scan, null, tint = P.ink, modifier = Modifier.size(18.dp))
+                Text(" Scan", color = P.ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
@@ -66,14 +74,6 @@ private fun MainShell(m: AppModel, tab: Int) {
                 1 -> PricesScreen(m)
                 2 -> TrolleyScreen(m)
                 else -> ShopsScreen(m)
-            }
-            Row(
-                Modifier.align(Alignment.BottomEnd).padding(18.dp).clip(RoundedCornerShape(18.dp)).background(P.ink)
-                    .clickable { m.go(Screen.Scan) }.padding(horizontal = 18.dp, vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Glyphs.Scan, null, tint = P.bg)
-                Text("  Scan receipt", color = P.bg, fontWeight = FontWeight.SemiBold)
             }
         }
         Row(Modifier.fillMaxWidth().background(P.bg).navigationBarsPadding()) {

@@ -56,7 +56,8 @@ data class Trends(
 
     companion object {
         /** Works out everything the screens show. Pure, so it's easy to test and fast to rerun. */
-        fun from(all: List<Order>, today: LocalDate = LocalDate.now()): Trends {
+        fun from(everything: List<Order>, today: LocalDate = LocalDate.now()): Trends {
+            val all = everything.filter { !it.excluded }
             val done = all.filter { it.status == "delivered" }
             val booked = all.filter { it.status == "booked" && !it.date.isBefore(today) }.sortedBy { it.date }
             val end = YearMonth.from(today).minusMonths(1)

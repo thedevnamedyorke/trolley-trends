@@ -50,7 +50,7 @@ private val monthFmt = DateTimeFormatter.ofPattern("MMM yyyy", Locale.UK)
 @Composable
 private fun Page(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 110.dp),
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         content = content,
     )
@@ -109,6 +109,7 @@ fun HomeScreen(m: AppModel) {
                 }
             }
         }
+        if (!m.sample) GhostButton("All orders and receipts", Modifier.fillMaxWidth()) { m.go(Screen.Orders) }
     }
 }
 
@@ -395,6 +396,7 @@ fun ShopsScreen(m: AppModel) {
             Text("Snap the till receipt and it joins your trends. Works for any supermarket.", style = Small, color = P.muted, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
             PrimaryButton("Scan a receipt", Modifier.fillMaxWidth()) { m.go(Screen.Scan) }
         }
+        if (m.orders.isNotEmpty()) GhostButton("All orders and receipts", Modifier.fillMaxWidth()) { m.go(Screen.Orders) }
         GhostButton(if (m.sample) "Exit sample data" else "Explore with sample data", Modifier.fillMaxWidth()) { m.useSample(!m.sample) }
         GhostButton("About, privacy and updates", Modifier.fillMaxWidth()) { m.go(Screen.About) }
         Spacer(Modifier.height(8.dp))

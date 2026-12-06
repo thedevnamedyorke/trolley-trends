@@ -26,6 +26,7 @@ sealed interface Screen {
     data class Connect(val shopId: String) : Screen
     data object Scan : Screen
     data object About : Screen
+    data object Orders : Screen
 }
 
 class AppModel(app: Application) : AndroidViewModel(app) {
@@ -93,6 +94,14 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             sample = false
             applyOrders(all)
         }
+    }
+
+    fun setExcluded(key: String, excluded: Boolean) {
+        viewModelScope.launch { applyOrders(withContext(Dispatchers.IO) { store.setExcluded(key, excluded) }) }
+    }
+
+    fun deleteOrder(key: String) {
+        viewModelScope.launch { applyOrders(withContext(Dispatchers.IO) { store.delete(key) }) }
     }
 
     fun removeShop(name: String) {

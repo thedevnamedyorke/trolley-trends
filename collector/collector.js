@@ -32,6 +32,25 @@
     } catch (e) { /* the app has gone away; nothing to do */ }
   }
 
+  // The site's own request headers (for example its sign-in token), so the same
+  // requests can be repeated for other orders. They never leave the page.
+  var headerLog = [];
+  function noteHeaders(url, h) {
+    if (!url || !h) return;
+    headerLog.push({ url: String(url), headers: h });
+    if (headerLog.length > 30) headerLog.shift();
+  }
+  function headersOf(a, b) {
+    var out = {};
+    [b, a].forEach(function (h) {
+      if (!h) return;
+      if (typeof h.forEach === 'function' && !Array.isArray(h)) h.forEach(function (v, k) { out[k] = v; });
+      else if (Array.isArray(h)) h.forEach(function (p) { out[p[0]] = p[1]; });
+      else Object.keys(h).forEach(function (k) { out[k] = h[k]; });
+    });
+    return out;
+  }
+
   function keep(url, body) {
     captured.push({ url: String(url), body: body, at: Date.now() });
     if (captured.length > MAX_CAPTURED) captured.shift();
@@ -43,15 +62,23 @@
     var XHR = window.XMLHttpRequest;
     if (XHR && XHR.prototype) {
       var open = XHR.prototype.open, send = XHR.prototype.send;
+      var setHeader = XHR.prototype.setRequestHeader;
       XHR.prototype.open = function (method, url) {
         this.__ttUrl = url;
+        this.__ttHeaders = {};
         return open.apply(this, arguments);
+      };
+      XHR.prototype.setRequestHeader = function (k, v) {
+        try { if (this.__ttHeaders) this.__ttHeaders[k] = v; } catch (e) { /* ignore */ }
+        return setHeader.apply(this, arguments);
       };
       XHR.prototype.send = function () {
         var xhr = this;
+        noteHeaders(xhr.__ttUrl, xhr.__ttHeaders);
         xhr.addEventListener('load', function () {
           try {
-            if (xhr.responseType === '' || xhr.responseType === 'text') keep(xhr.responseURL || xhr.__ttUrl, xhr.responseText);
+            var okStatus = xhr.status >= 200 && xhr.status < 300;
+            if (okStatus && (xhr.responseType === '' || xhr.responseType === 'text')) keep(xhr.responseURL || xhr.__ttUrl, xhr.responseText);
           } catch (e) { /* binary response; ignore */ }
         });
         return send.apply(this, arguments);
@@ -60,11 +87,12 @@
     if (window.fetch) {
       var realFetch = window.fetch;
       window.fetch = function (input, init) {
+        try { noteHeaders(typeof input === 'string' ? input : input && input.url, headersOf(init && init.headers, input && input.headers)); } catch (e) { /* ignore */ }
         return realFetch.apply(this, arguments).then(function (res) {
           try {
             var url = typeof input === 'string' ? input : (input && input.url) || res.url;
             var type = res.headers.get('content-type') || '';
-            if (type.indexOf('json') >= 0 || type.indexOf('text') >= 0) {
+            if (res.ok && (type.indexOf('json') >= 0 || type.indexOf('text') >= 0)) {
               res.clone().text().then(function (t) { keep(url, t); }, function () {});
             }
           } catch (e) { /* ignore */ }
@@ -164,20 +192,47 @@
   }
 
   // --- order details ----------------------------------------------------------------
+  /** Repeats the site's own API request for one order, with the headers it used itself. */
+  function replay(a, id) {
+    var re = new RegExp(a.replay.headersFrom);
+    var h = null;
+    for (var k = headerLog.length - 1; k >= 0; k--) if (re.test(headerLog[k].url)) { h = headerLog[k].headers; break; }
+    if (!h) return Promise.reject(new Error('no headers to replay'));
+    return fetch(fill(a.replay.url, { orderId: encodeURIComponent(id) }), { credentials: 'include', headers: h })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.text();
+      });
+  }
+
   function details(a, ids) {
     var wait = a.waitMs || 2200;
-    var pause = a.pauseMs || 300;
-    var done = 0;
-    function one(id) {
-      var run;
-      if (a.strategy === 'fetch') {
-        run = fetchPage(fill(a.url, { orderId: encodeURIComponent(id) }), a);
-      } else if (a.navigate === 'spa') {
+    var pause = a.pauseMs || 150;
+    var done = 0, next = 0;
+    var canReplay = !!a.replay;
+    var workers = Math.max(1, Math.min(a.concurrency || 1, 6));
+
+    function viaPage(id) {
+      if (a.strategy === 'fetch') return fetchPage(fill(a.url, { orderId: encodeURIComponent(id) }), a);
+      if (a.navigate === 'spa') {
         var since = Date.now();
         spaNavigate(fill(a.path, { orderId: encodeURIComponent(id) }));
-        run = waitForCapture(fill(a.capture, { orderId: escapeRegex(id) }), since, wait * 3);
+        return waitForCapture(fill(a.capture, { orderId: escapeRegex(id) }), since, wait * 3);
+      }
+      return Promise.reject(new Error('This acquire setup is not supported'));
+    }
+
+    function one(id) {
+      var run;
+      if (canReplay) {
+        run = replay(a, id).catch(function () {
+          // Replay didn't work on this site today: fall back to opening each order, one at a time.
+          canReplay = false;
+          workers = 1;
+          return viaPage(id);
+        });
       } else {
-        run = Promise.reject(new Error('This acquire setup is not supported'));
+        run = viaPage(id);
       }
       return run.then(function (raw) {
         post({ type: 'detail', orderId: id, raw: raw });
@@ -189,10 +244,24 @@
         return sleep(pause);
       });
     }
-    var chain = Promise.resolve();
-    ids.forEach(function (id) { chain = chain.then(function () { return one(id); }); });
-    return chain.then(function () { post({ type: 'detailsDone' }); });
+
+    function worker(n) {
+      if (n >= workers && n > 0) return Promise.resolve();
+      if (next >= ids.length) return Promise.resolve();
+      var id = ids[next++];
+      return one(id).then(function () { return worker(n); });
+    }
+
+    // Opening order pages in one tab can't run in parallel, so that path stays single file.
+    var parallel = (canReplay || a.strategy === 'fetch') ? workers : 1;
+    if (!canReplay && a.strategy !== 'fetch') workers = 1;
+    var pool = [];
+    for (var w = 0; w < parallel; w++) pool.push(worker(w));
+    return Promise.all(pool).then(function () {
+      // Anything left over if workers were cut back to one.
+      return worker(0);
+    }).then(function () { post({ type: 'detailsDone' }); });
   }
 
-  window.TrolleyCollector = { listPages: listPages, details: details, version: 1 };
+  window.TrolleyCollector = { listPages: listPages, details: details, version: 2 };
 })();
