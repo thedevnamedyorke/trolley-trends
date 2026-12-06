@@ -24,7 +24,11 @@
 
   function post(msg) {
     try {
-      if (window.TrolleyBridge && window.TrolleyBridge.post) window.TrolleyBridge.post(JSON.stringify(msg));
+      var b = window.TrolleyBridge;
+      if (!b) return;
+      // The app exposes either postMessage (web message listener, limited to the shop's own
+      // origins) or post (older WebViews).
+      if (b.postMessage) b.postMessage(JSON.stringify(msg)); else if (b.post) b.post(JSON.stringify(msg));
     } catch (e) { /* the app has gone away; nothing to do */ }
   }
 
