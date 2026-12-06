@@ -32,7 +32,7 @@ sealed interface ReadState {
         val recent: List<Order> = emptyList(),
     ) : ReadState
     data class Done(val newOrders: Int, val items: Int, val problems: Int) : ReadState
-    data class Failed(val message: String) : ReadState
+    data class Failed(val message: String, val signedOut: Boolean = false) : ReadState
 }
 
 /**
@@ -45,6 +45,8 @@ class ShopReader(
     private val shop: ShopRules,
     private val collector: String,
     private val store: OrderStore,
+    /** True for a quiet refresh: nobody is watching, so a sign-in page means "signed out". */
+    private val quiet: Boolean = false,
     private val onSaved: (List<Order>) -> Unit,
 ) {
     private val main = Handler(Looper.getMainLooper())
@@ -108,7 +110,18 @@ class ShopReader(
             }, "TrolleyBridge")
         }
         webView.loadUrl(shop.startUrl)
+        if (quiet) {
+            // If we haven't reached the orders page by now, the shop has asked for a sign-in.
+            main.postDelayed({
+                if (_state.value is ReadState.SigningIn) {
+                    _state.value = ReadState.Failed("You've been signed out of ${shop.name}.", signedOut = true)
+                }
+            }, 30_000)
+        }
     }
+
+    val shopName get() = shop.name
+    val shopId get() = shop.id
 
     private fun allowed(url: String) = runCatching { java.net.URI(url).host }.getOrNull()?.let { h -> shop.allowedHosts.any { it == h } } == true
 

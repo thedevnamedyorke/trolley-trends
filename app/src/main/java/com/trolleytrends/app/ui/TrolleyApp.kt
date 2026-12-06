@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -32,7 +33,9 @@ fun TrolleyApp() {
         val m: AppModel = viewModel()
         val s = m.screen
         // Each time the app comes to the front, check for an update (at most hourly).
-        androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_START) { m.checkOnline() }
+        androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_START) { m.checkOnline(); m.autoRefresh() }
+        // Orders load from storage just after start; check again once they're in.
+        androidx.compose.runtime.LaunchedEffect(m.orders.isNotEmpty(), m.rules.shops.size) { m.autoRefresh() }
         BackHandler(enabled = s !is Screen.Main || s.tab != 0) {
             if (!m.back()) m.home(0)
         }
@@ -43,7 +46,7 @@ fun TrolleyApp() {
                 is Screen.Pick -> PickScreen(m)
                 is Screen.Connect -> ConnectScreen(m, s.shopId)
                 is Screen.Scan -> ScanScreen(m)
-                is Screen.About -> AboutScreen(m)
+                is Screen.About -> SettingsScreen(m)
                 is Screen.Orders -> OrdersScreen(m)
             }
         }
@@ -60,6 +63,10 @@ private fun MainShell(m: AppModel, tab: Int) {
                 "Sample", color = P.beet, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(end = 8.dp).clip(RoundedCornerShape(99.dp)).background(P.beet.copy(alpha = .12f)).padding(horizontal = 10.dp, vertical = 3.dp),
             )
+            Text(
+                "Settings", color = P.muted, fontSize = 14.sp, fontWeight = FontWeight.Medium,
+                modifier = Modifier.clip(RoundedCornerShape(99.dp)).clickable { m.go(Screen.About) }.padding(horizontal = 10.dp, vertical = 7.dp),
+            )
             Row(
                 Modifier.clip(RoundedCornerShape(99.dp)).background(P.card).clickable { m.go(Screen.Scan) }.padding(horizontal = 12.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -67,6 +74,35 @@ private fun MainShell(m: AppModel, tab: Int) {
                 Icon(Glyphs.Scan, null, tint = P.ink, modifier = Modifier.size(18.dp))
                 Text(" Scan", color = P.ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             }
+        }
+        m.refreshing?.let { r ->
+            Row(
+                Modifier.fillMaxWidth().background(P.card).padding(horizontal = 18.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                androidx.compose.material3.CircularProgressIndicator(Modifier.size(14.dp), color = P.beet, strokeWidth = 2.dp)
+                Text(
+                    "  Updating ${r.shop} orders" + if (r.total > 0) "… ${r.done} of ${r.total}" else "…",
+                    style = Small, color = P.muted,
+                )
+            }
+        }
+        m.problems.firstOrNull()?.let { p ->
+            Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp).clip(RoundedCornerShape(16.dp)).background(P.beet.copy(alpha = .1f)).padding(14.dp)) {
+                Text("Couldn't refresh your ${p.shop} orders", fontWeight = FontWeight.SemiBold, color = P.ink)
+                Text(p.message + if (p.signedOut) " Sign in again to bring them up to date." else " Review it when you have a moment.", style = Small, color = P.muted)
+                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text(if (p.signedOut) "Sign in" else "Try now", color = P.beet, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { m.dismissProblem(p); m.go(Screen.Connect(p.shopId)) }.padding(vertical = 6.dp))
+                    Text("Not now", color = P.muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { m.dismissProblem(p) }.padding(vertical = 6.dp))
+                }
+            }
+        }
+        // The quiet refresh's page lives here, out of sight, so it keeps running normally.
+        m.quietWebView?.let { wv ->
+            androidx.compose.ui.viewinterop.AndroidView(
+                factory = { (wv.parent as? android.view.ViewGroup)?.removeView(wv); wv },
+                modifier = Modifier.size(1.dp).alpha(0f),
+            )
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {

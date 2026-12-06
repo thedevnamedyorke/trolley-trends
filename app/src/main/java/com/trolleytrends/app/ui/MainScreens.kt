@@ -398,7 +398,7 @@ fun ShopsScreen(m: AppModel) {
         }
         if (m.orders.isNotEmpty()) GhostButton("All orders and receipts", Modifier.fillMaxWidth()) { m.go(Screen.Orders) }
         GhostButton(if (m.sample) "Exit sample data" else "Explore with sample data", Modifier.fillMaxWidth()) { m.useSample(!m.sample) }
-        GhostButton("About, privacy and updates", Modifier.fillMaxWidth()) { m.go(Screen.About) }
+        GhostButton("Settings, privacy and updates", Modifier.fillMaxWidth()) { m.go(Screen.About) }
         Spacer(Modifier.height(8.dp))
     }
 }

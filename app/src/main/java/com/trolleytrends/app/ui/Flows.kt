@@ -223,6 +223,7 @@ fun ConnectScreen(m: AppModel, shopId: String) {
                 }
             }
         }
+        androidx.compose.runtime.LaunchedEffect(state) { if (state is ReadState.Done) m.markRefreshed(shop.id) }
         if (state !is ReadState.SigningIn) ReadingOverlay(shop.name, state, onDone = { m.home(0) }, onRetry = { reader.retry() }, onClose = { m.back() })
     }
 }
@@ -419,13 +420,38 @@ fun ScanScreen(m: AppModel) {
 // ------------------------------------------------------------------ about
 
 @Composable
-fun AboutScreen(m: AppModel) {
+fun SettingsScreen(m: AppModel) {
     var confirm by remember { mutableStateOf(false) }
     FullScreen(P.bg) {
-        TopRow("About", P.muted) { m.back() }
+        TopRow("Settings", P.muted) { m.back() }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text("Trolley Trends", style = Display, color = P.ink)
-            Text("Version ${BuildConfig.VERSION_NAME}", style = Small, color = P.muted)
+            Text("Settings", style = Display, color = P.ink)
+            Panel {
+                Text("Refresh orders", style = Heading, color = P.ink)
+                Text(
+                    "When you open the app and it's been this long, your shops are refreshed quietly in the background. It never runs when the app is closed.",
+                    style = Small, color = P.muted, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(0 to "Off", 24 to "Daily", 48 to "2 days", 168 to "Weekly").forEach { (h, label) ->
+                        val on = m.refreshHours == h
+                        Text(
+                            label, color = if (on) Color.White else P.ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, textAlign = TextAlign.Center,
+                            modifier = Modifier.weight(1f).clip(CircleShape).background(if (on) P.beet else P.bg).clickable { m.setRefreshEvery(h) }.padding(vertical = 12.dp),
+                        )
+                    }
+                }
+                Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Tell me if a refresh fails", color = P.ink, fontWeight = FontWeight.SemiBold)
+                        Text("Shows a small banner, for example when a shop has signed you out.", style = Small, color = P.muted)
+                    }
+                    androidx.compose.material3.Switch(m.showRefreshProblems, { m.setShowProblems(it) },
+                        colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = P.beet))
+                }
+            }
+            Text("About", style = Heading, color = P.ink)
+            Text("Trolley Trends version ${BuildConfig.VERSION_NAME}", style = Small, color = P.muted)
             val ctx = LocalContext.current
             if (m.update != null) PrimaryButton("Download version ${m.update}", Modifier.fillMaxWidth()) {
                 ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(com.trolleytrends.app.data.DOWNLOAD_URL)))
