@@ -198,8 +198,12 @@ data class Trends(
             return (exp(p.sumOf { it.weight * ln(ratio(it)) } / w) - 1) * 100
         }
 
-        /** Variable-weight items swing with the weight, not the price. */
-        private fun usable(name: String) = !Regex("approx|loose|per kg", RegexOption.IGNORE_CASE).containsMatchIn(name)
+        /**
+         * Items sold by approximate weight ("roasting joint, approx 1.4kg") cost whatever that
+         * one weighed, so their price says nothing about inflation. Loose fruit and veg are
+         * fine: they're priced per item or per kg, and both compare like for like.
+         */
+        private fun usable(name: String) = !Regex("approx", RegexOption.IGNORE_CASE).containsMatchIn(name)
 
         private val brandWords = Regex(
             "\\b(sainsbury'?s|tesco|finest|taste the difference|ttd|asda|extra special|morrisons|the best|waitrose|essential|m&s|iceland|by sainsbury'?s|stamford street co\\.?|nightingale farms|rosedene farms|hearty food co\\.?)\\b",
