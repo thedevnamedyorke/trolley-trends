@@ -4,9 +4,9 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// Version comes from the release tag in CI (v1.2.3), so the app can tell when an update exists.
-val tag = System.getenv("RELEASE_TAG")?.removePrefix("v")
-val appVersion = tag ?: "0.1.0"
+// The version lives in version.txt. Merging a bump to main publishes a release, and the
+// app compares its own version with the latest release to offer updates.
+val appVersion = rootProject.file("version.txt").readText().trim()
 val appCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
 
 android {

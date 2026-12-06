@@ -68,5 +68,6 @@ gradle :rules-engine:checkRules
 The Android app (`app/`, Kotlin + Jetpack Compose) reads Sainsbury's and Tesco,
 scans till receipts with on-device text recognition, and works out spending,
 personal inflation, staples and bargains. GitHub Actions builds the APK on every
-push; tagging `v1.2.3` publishes a release, which the app offers as an update.
+push; merging a bump of `version.txt` to `main` publishes a release, which the app
+offers as an update.
 Next: failure reports and the scheduled fix-up job.

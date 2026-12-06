@@ -27,6 +27,12 @@ README.md and docs/ for the design.
 5. Open a pull request; never push rules changes straight to `main`. Say what
    changed on the site and how the rules changed.
 
+## Releasing the app
+
+The version is in `version.txt`. To release, bump it in the pull request (`0.1.1` → `0.1.2`);
+when Lewis merges to `main`, the Android workflow builds the signed APK and publishes release
+`v<version>`, which installed apps then offer as an update. Never push straight to `main`.
+
 ## Commands
 
 - `tools/test.sh`: compile the engine with javac and check every fixture (no downloads)

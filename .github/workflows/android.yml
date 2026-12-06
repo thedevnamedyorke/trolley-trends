@@ -2,8 +2,7 @@ name: Android
 
 on:
   push:
-    branches: [android-app, main]
-    tags: ['v*']
+    branches: [main, android-app]
   release:
     types: [published]
   pull_request:
@@ -17,6 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-java@v4
         with:
@@ -27,6 +28,17 @@ jobs:
 
       - name: Check rules against fixtures
         run: tools/test.sh
+
+      - name: Work out the version
+        id: version
+        run: |
+          v="$(tr -d '[:space:]' < version.txt)"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          # A push to main with a version that has no release yet publishes one.
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ] \
+             && ! git rev-parse -q --verify "refs/tags/v$v" >/dev/null; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Prepare signing key
         env:
@@ -41,10 +53,8 @@ jobs:
 
       - name: Build APK
         env:
-          RELEASE_TAG: ${{ github.event.release.tag_name || (startsWith(github.ref, 'refs/tags/v') && github.ref_name) || '' }}
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
         run: |
-          if [ -z "$RELEASE_TAG" ]; then unset RELEASE_TAG; fi
           chmod +x gradlew
           ./gradlew --no-daemon :app:assembleRelease
           cp app/build/outputs/apk/release/app-release.apk trolley-trends.apk
@@ -54,9 +64,19 @@ jobs:
           name: trolley-trends-apk
           path: trolley-trends.apk
 
-      - name: Attach APK to the release
-        if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v')
+      - name: Publish a release for a new version on main
+        if: steps.version.outputs.publish == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.release.tag_name || github.ref_name }}
+          tag_name: v${{ steps.version.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: Trolley Trends ${{ steps.version.outputs.version }}
+          generate_release_notes: true
+          files: trolley-trends.apk
+
+      - name: Attach APK to a release published by hand
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.release.tag_name }}
           files: trolley-trends.apk
