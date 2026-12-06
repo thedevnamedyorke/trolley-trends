@@ -2,7 +2,7 @@
   "$schema": "./schema.json",
   "shop": "tesco",
   "name": "Tesco",
-  "rulesVersion": 1,
+  "rulesVersion": 2,
   "minEngineVersion": 1,
   "signIn": {
     "startUrl": "https://www.tesco.com/shop/en-GB/orders/recent",
@@ -27,7 +27,8 @@
       "url": "https://www.tesco.com/shop/en-GB/orders/{orderId}/receipt",
       "as": "text",
       "textOf": "main",
-      "pauseMs": 400
+      "concurrency": 4,
+      "pauseMs": 150
     },
     "extract": {
       "format": "text-lines",

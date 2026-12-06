@@ -1,5 +1,7 @@
 # Trolley Trends
 
+**[Install on Android →](INSTALL.md)**
+
 See what your online food shopping is really doing: how much you spend each month,
 which prices have gone up on the things *you* buy, your staples, and your best
 bargains, across the supermarkets you use.
@@ -63,6 +65,9 @@ gradle :rules-engine:checkRules
 
 ## Status
 
-The rules engine, the Sainsbury's and Tesco rules, the collector and the tests are in
-place. Next: the Android app module (Kotlin, Jetpack Compose), then failure reports
-and the scheduled fix-up job.
+The Android app (`app/`, Kotlin + Jetpack Compose) reads Sainsbury's and Tesco,
+scans till receipts with on-device text recognition, and works out spending,
+personal inflation, staples and bargains. GitHub Actions builds the APK on every
+push; merging a bump of `version.txt` to `main` publishes a release, which the app
+offers as an update.
+Next: failure reports and the scheduled fix-up job.
