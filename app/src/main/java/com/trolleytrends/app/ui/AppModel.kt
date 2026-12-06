@@ -48,13 +48,13 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val (r, o) = withContext(Dispatchers.IO) { rulesRepo.load() to store.load() }
             rules = r
-            setOrders(o)
+            applyOrders(o)
             withContext(Dispatchers.IO) { if (rulesRepo.refresh()) rulesRepo.load() else null }?.let { rules = it }
             update = withContext(Dispatchers.IO) { newerVersion(BuildConfig.VERSION_NAME) }
         }
     }
 
-    private fun setOrders(o: List<Order>) {
+    private fun applyOrders(o: List<Order>) {
         orders = o
         trends = Trends.from(if (sample) SampleData.orders("Sainsbury's") else o)
     }
@@ -71,20 +71,20 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         history.clear(); screen = Screen.Main(); go(next)
     }
 
-    fun useSample(on: Boolean) { sample = on; setOrders(orders) }
+    fun useSample(on: Boolean) { sample = on; applyOrders(orders) }
 
-    fun saved(all: List<Order>) { if (sample) sample = false; setOrders(all) }
+    fun saved(all: List<Order>) { if (sample) sample = false; applyOrders(all) }
 
     fun addReceipt(o: Order) {
         viewModelScope.launch {
             val all = withContext(Dispatchers.IO) { store.upsert(listOf(o)) }
             sample = false
-            setOrders(all)
+            applyOrders(all)
         }
     }
 
     fun removeShop(name: String) {
-        viewModelScope.launch { setOrders(withContext(Dispatchers.IO) { store.removeShop(name) }) }
+        viewModelScope.launch { applyOrders(withContext(Dispatchers.IO) { store.removeShop(name) }) }
     }
 
     fun forgetEverything() {
@@ -92,7 +92,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             withContext(Dispatchers.IO) { store.clear() }
             android.webkit.CookieManager.getInstance().removeAllCookies(null)
             sample = false
-            setOrders(emptyList())
+            applyOrders(emptyList())
         }
     }
 }
