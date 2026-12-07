@@ -48,6 +48,7 @@ fun TrolleyApp() {
                 is Screen.Scan -> ScanScreen(m)
                 is Screen.About -> SettingsScreen(m)
                 is Screen.Orders -> OrdersScreen(m)
+                is Screen.Review -> ReviewScreen(m)
             }
         }
     }

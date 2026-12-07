@@ -42,6 +42,18 @@ data class RulesSet(val shops: List<ShopRules>, val comingSoon: List<String>, va
  */
 class RulesRepo(private val context: Context) {
     private val dir = File(context.filesDir, "rules").apply { mkdirs() }
+    private val prefs = context.getSharedPreferences("rules", Context.MODE_PRIVATE)
+
+    /**
+     * A downloaded rules version that read badly on this phone. Until a newer version
+     * arrives, the app goes back to the last rules that worked (or the bundled copy), and
+     * the orders already read are kept either way.
+     */
+    fun markBad(shopId: String, version: Int) {
+        prefs.edit().putInt("bad_$shopId", version).apply()
+    }
+
+    private fun isBad(shopId: String, version: Int) = prefs.getInt("bad_$shopId", -1) == version
 
     fun load(): RulesSet {
         // Two copies can exist: the one bundled in the app and one downloaded from GitHub.
@@ -55,12 +67,19 @@ class RulesRepo(private val context: Context) {
         for (id in ids) {
             val c = entries(cached).firstOrNull { it.getString("shop") == id }
             val b = entries(bundled).firstOrNull { it.getString("shop") == id }
-            val useCached = c != null && File(dir, c.getString("file")).exists() &&
+            var useCached = c != null && File(dir, c.getString("file")).exists() &&
                 (b == null || c.optInt("rulesVersion", 1) >= b.optInt("rulesVersion", 1))
+            var text: String? = null
+            if (useCached && isBad(id, c!!.optInt("rulesVersion", 1))) {
+                // Last known good: the previous download if there is one, else the bundled copy.
+                val prev = File(dir, c.getString("file") + ".prev")
+                text = prev.takeIf { it.exists() }?.readText()
+                if (text == null) useCached = false
+            }
             val s = (if (useCached) c else b) ?: continue
             if (!s.optBoolean("enabled", true)) continue
             if (s.optInt("minEngineVersion", 1) > Engine.VERSION) continue
-            val text = (if (useCached) File(dir, s.getString("file")).readText() else asset(s.getString("file"))) ?: continue
+            if (text == null) text = (if (useCached) File(dir, s.getString("file")).readText() else asset(s.getString("file"))) ?: continue
             val parsed = runCatching { Json.parseObject(text) }.getOrNull() ?: continue
             val engine = runCatching { Engine(parsed) }.getOrNull() ?: continue
             shops += ShopRules(id, s.getString("name"), s.optInt("rulesVersion", 1), engine, parsed)
@@ -86,6 +105,8 @@ class RulesRepo(private val context: Context) {
             if (old == null || old.optInt("rulesVersion") != s.optInt("rulesVersion") || !File(dir, file).exists()) {
                 val body = get(RAW + file) ?: continue
                 Engine(Json.parseObject(body)) // must parse and load before it replaces anything
+                // Keep the version being replaced, to fall back to if the new one reads badly.
+                File(dir, file).takeIf { it.exists() }?.copyTo(File(dir, "$file.prev"), overwrite = true)
                 File(dir, file).writeText(body)
             }
         }

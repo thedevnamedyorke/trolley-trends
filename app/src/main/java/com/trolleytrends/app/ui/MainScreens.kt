@@ -76,13 +76,17 @@ fun HomeScreen(m: AppModel) {
     if (t.isEmpty && !m.sample) { EmptyHome(m); return }
     Page {
         SampleBanner(m)
-        m.update?.let { UpdateBanner(it) }
+        UpdateBanner(m)
         Hero(t)
+        if (!m.sample) BudgetCard(m)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Tile("Your inflation", t.shelfInflation?.let { pct(it) } ?: "—", "UK food: " + (m.rules.uk?.let { pct(it.percent) } ?: "—"), P.bad, Modifier.weight(1f)) { m.go(Screen.Main(1)) }
             Tile("Saved with offers", if (t.savingsKnown) money(t.savedPence) else "—", "last 12 months", P.good, Modifier.weight(1f)) { m.go(Screen.Main(2)) }
             Tile("Average shop", t.avgRecentPence?.let { money(it) } ?: "—", t.avgBeforePence?.let { "was " + money(it) } ?: "last 3 months", P.ink, Modifier.weight(1f), null)
         }
+        OverdueCard(t)
+        ReviewCard(m)
+        CategoriesCard(t)
         if (t.booked.isNotEmpty()) {
             Column {
                 SectionTitle("Coming up")
@@ -114,22 +118,29 @@ fun HomeScreen(m: AppModel) {
 }
 
 @Composable
-private fun UpdateBanner(v: String) {
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(P.beet).clickable {
-            ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(com.trolleytrends.app.data.DOWNLOAD_URL)))
-        }.padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text("Version $v is ready. Tap to download and install it.", color = Color.White, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+fun UpdateBanner(m: AppModel) {
+    val v = m.update ?: return
+    val st = m.updateState
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(P.beet).clickable(enabled = st !is UpdateState.Downloading) {
+        if (st is UpdateState.NeedsPermission) m.openInstallPermission() else m.installUpdate()
+    }.padding(14.dp)) {
+        Text(
+            when (st) {
+                is UpdateState.Downloading -> "Downloading version $v… ${st.percent}%"
+                UpdateState.NeedsPermission -> "One-off step: allow Trolley Trends to install its updates. Tap to open the setting, switch it on, then come back and tap again."
+                is UpdateState.Failed -> st.message
+                UpdateState.Idle -> "Version $v is ready. Tap to update; your data is kept."
+            },
+            color = Color.White, fontWeight = FontWeight.SemiBold,
+        )
+        if (st is UpdateState.Downloading) Track(listOf(st.percent / 100f to Color.White), Modifier.padding(top = 8.dp), 6.dp)
     }
 }
 
 @Composable
 private fun EmptyHome(m: AppModel) {
     Page {
-        m.update?.let { UpdateBanner(it) }
+        UpdateBanner(m)
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(P.beet).padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -260,6 +271,7 @@ fun PricesScreen(m: AppModel) {
         }
         if (t.risers.isNotEmpty()) { SectionTitle("Biggest rises", "Shelf price before offers. Tap for detail."); Movers(t.risers) }
         if (t.fallers.isNotEmpty()) { SectionTitle("Got cheaper"); Movers(t.fallers) }
+        PriceExtras(t)
         if (t.index.size >= 3) {
             SectionTitle("Month by month", "First month = 100. Dips are months full of offers.")
             Panel { IndexChart(t) }
