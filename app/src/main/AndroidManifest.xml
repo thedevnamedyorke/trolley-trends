@@ -3,6 +3,13 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Other apps (Yorke's Kitchen) must ask you before reading your average prices. -->
+    <permission
+        android:name="com.trolleytrends.permission.READ_PRICES"
+        android:description="@string/read_prices_description"
+        android:label="@string/read_prices_label"
+        android:protectionLevel="dangerous" />
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
@@ -21,6 +28,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Read-only list of average prices per product. Nothing else is shared. -->
+        <provider
+            android:name=".data.PriceProvider"
+            android:authorities="com.trolleytrends.prices"
+            android:exported="true"
+            android:readPermission="com.trolleytrends.permission.READ_PRICES" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

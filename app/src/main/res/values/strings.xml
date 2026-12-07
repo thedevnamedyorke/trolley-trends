@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Trolley Trends</string>
+    <string name="read_prices_label">read your Trolley Trends prices</string>
+    <string name="read_prices_description">See the average price you pay for each product you\'ve bought. Not your orders, totals or account.</string>
 </resources>
