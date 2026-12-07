@@ -33,6 +33,13 @@ sealed interface Screen {
     data object Orders : Screen
 }
 
+sealed interface UpdateState {
+    data object Idle : UpdateState
+    data object NeedsPermission : UpdateState
+    data class Downloading(val percent: Int) : UpdateState
+    data class Failed(val message: String) : UpdateState
+}
+
 /** A quiet refresh in progress, shown as a small strip. */
 data class Refreshing(val shop: String, val done: Int, val total: Int)
 
@@ -49,6 +56,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     var sample by mutableStateOf(false); private set
     var trends by mutableStateOf(Trends.from(emptyList())); private set
     var update by mutableStateOf<String?>(null); private set
+    var updateState by mutableStateOf<UpdateState>(UpdateState.Idle); private set
     var screen by mutableStateOf<Screen>(Screen.Main()); private set
 
     // ---- settings
@@ -68,6 +76,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     init {
         if (!prefs.getBoolean("onboarded", false)) screen = Screen.Onboarding
+        // Any update downloaded last time has been installed (or abandoned): clear it out.
+        com.trolleytrends.app.data.Updater.cleanup(app)
         viewModelScope.launch {
             val (r, o) = withContext(Dispatchers.IO) { rulesRepo.load() to store.load() }
             rules = r
@@ -116,6 +126,31 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             sample = false
             applyOrders(all)
         }
+    }
+
+    /** Downloads the new version into the app's cache and opens Android's installer. */
+    fun installUpdate() {
+        val ctx = getApplication<Application>()
+        if (updateState is UpdateState.Downloading) return
+        if (!com.trolleytrends.app.data.Updater.canInstall(ctx)) {
+            updateState = UpdateState.NeedsPermission
+            return
+        }
+        updateState = UpdateState.Downloading(0)
+        viewModelScope.launch {
+            val apk = withContext(Dispatchers.IO) {
+                runCatching { com.trolleytrends.app.data.Updater.download(ctx) { p -> viewModelScope.launch { updateState = UpdateState.Downloading(p) } } }
+            }
+            apk.onSuccess {
+                updateState = UpdateState.Idle
+                com.trolleytrends.app.data.Updater.install(ctx, it)
+            }.onFailure { updateState = UpdateState.Failed("The download didn't finish. Check your connection and try again.") }
+        }
+    }
+
+    fun openInstallPermission() {
+        com.trolleytrends.app.data.Updater.openInstallPermission(getApplication())
+        updateState = UpdateState.Idle
     }
 
     fun markRefreshed(shopId: String) {

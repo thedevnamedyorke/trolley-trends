@@ -35,7 +35,10 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // Strip unused code and resources to keep the download small.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             val release = signingConfigs.getByName("release")
             // Without the release key (e.g. a fork), fall back to the debug key so the build still installs.
             signingConfig = if (release.storeFile != null) release else signingConfigs.getByName("debug")
@@ -72,5 +75,6 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.webkit:webkit:1.12.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
-    implementation("com.google.mlkit:text-recognition:16.0.1")
+    // The Play services version shares one text model across apps instead of bundling ~40 MB.
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
 }

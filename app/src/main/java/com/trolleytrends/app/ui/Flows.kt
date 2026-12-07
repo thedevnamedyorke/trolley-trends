@@ -467,10 +467,8 @@ fun SettingsScreen(m: AppModel) {
             }
             Text("About", style = Heading, color = P.ink)
             Text("Trolley Trends version ${BuildConfig.VERSION_NAME}", style = Small, color = P.muted)
-            val ctx = LocalContext.current
-            if (m.update != null) PrimaryButton("Download version ${m.update}", Modifier.fillMaxWidth()) {
-                ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(com.trolleytrends.app.data.DOWNLOAD_URL)))
-            } else GhostButton("Check for updates", Modifier.fillMaxWidth()) { m.checkOnline(force = true) }
+            if (m.update != null) UpdateBanner(m)
+            else GhostButton("Check for updates", Modifier.fillMaxWidth()) { m.checkOnline(force = true) }
             Panel {
                 Text("Your privacy", style = Heading, color = P.ink)
                 listOf(
