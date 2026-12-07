@@ -34,7 +34,13 @@ data class ShopRules(
 
 data class UkInflation(val percent: Double, val month: String, val source: String)
 
-data class RulesSet(val shops: List<ShopRules>, val comingSoon: List<String>, val uk: UkInflation?)
+data class RulesSet(
+    val shops: List<ShopRules>,
+    val comingSoon: List<String>,
+    val uk: UkInflation?,
+    /** Display names for comingSoon ids, so a new shop needs only a change to index.json. */
+    val comingSoonNames: Map<String, String> = emptyMap(),
+)
 
 /**
  * Loads each supermarket's rules: the newest copy downloaded from GitHub if there is one,
@@ -86,7 +92,8 @@ class RulesRepo(private val context: Context) {
         }
         val soon = index.optJSONArray("comingSoon")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
         val uk = index.optJSONObject("ukFoodInflation")?.let { UkInflation(it.getDouble("percent"), it.optString("month"), it.optString("source")) }
-        return RulesSet(shops, soon, uk)
+        val names = index.optJSONObject("comingSoonNames")?.let { o -> o.keys().asSequence().associateWith { o.getString(it) } } ?: emptyMap()
+        return RulesSet(shops, soon, uk, names)
     }
 
     private fun asset(name: String): String? =

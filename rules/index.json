@@ -5,5 +5,6 @@
     { "shop": "tesco", "name": "Tesco", "file": "tesco.json", "rulesVersion": 2, "minEngineVersion": 1, "enabled": true }
   ],
   "ukFoodInflation": { "percent": 0.9, "month": "October 2026", "source": "ONS, food and non-alcoholic beverages, 12-month rate" },
-  "comingSoon": ["asda", "morrisons", "waitrose", "iceland", "ocado"]
+  "comingSoon": ["asda", "morrisons", "waitrose", "iceland", "ocado", "coop", "amazon"],
+  "comingSoonNames": { "asda": "Asda", "morrisons": "Morrisons", "waitrose": "Waitrose", "iceland": "Iceland", "ocado": "Ocado (including M&S food)", "coop": "Co-op", "amazon": "Amazon groceries" }
 }
