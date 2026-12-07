@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Trolley Trends</string>
+    <string name="widget_description">This month's food spend at a glance</string>
 </resources>

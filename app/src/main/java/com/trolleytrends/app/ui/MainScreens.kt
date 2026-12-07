@@ -78,11 +78,15 @@ fun HomeScreen(m: AppModel) {
         SampleBanner(m)
         UpdateBanner(m)
         Hero(t)
+        if (!m.sample) BudgetCard(m)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Tile("Your inflation", t.shelfInflation?.let { pct(it) } ?: "—", "UK food: " + (m.rules.uk?.let { pct(it.percent) } ?: "—"), P.bad, Modifier.weight(1f)) { m.go(Screen.Main(1)) }
             Tile("Saved with offers", if (t.savingsKnown) money(t.savedPence) else "—", "last 12 months", P.good, Modifier.weight(1f)) { m.go(Screen.Main(2)) }
             Tile("Average shop", t.avgRecentPence?.let { money(it) } ?: "—", t.avgBeforePence?.let { "was " + money(it) } ?: "last 3 months", P.ink, Modifier.weight(1f), null)
         }
+        OverdueCard(t)
+        ReviewCard(m)
+        CategoriesCard(t)
         if (t.booked.isNotEmpty()) {
             Column {
                 SectionTitle("Coming up")
@@ -267,6 +271,7 @@ fun PricesScreen(m: AppModel) {
         }
         if (t.risers.isNotEmpty()) { SectionTitle("Biggest rises", "Shelf price before offers. Tap for detail."); Movers(t.risers) }
         if (t.fallers.isNotEmpty()) { SectionTitle("Got cheaper"); Movers(t.fallers) }
+        PriceExtras(t)
         if (t.index.size >= 3) {
             SectionTitle("Month by month", "First month = 100. Dips are months full of offers.")
             Panel { IndexChart(t) }

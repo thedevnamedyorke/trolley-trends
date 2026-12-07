@@ -31,6 +31,7 @@ sealed interface Screen {
     data object Scan : Screen
     data object About : Screen
     data object Orders : Screen
+    data object Review : Screen
 }
 
 sealed interface UpdateState {
@@ -64,6 +65,49 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     var refreshHours by mutableStateOf(prefs.getInt("refreshHours", 48)); private set
     var showRefreshProblems by mutableStateOf(prefs.getBoolean("showRefreshProblems", true)); private set
     fun setRefreshEvery(hours: Int) { refreshHours = hours; prefs.edit().putInt("refreshHours", hours).apply() }
+    /** Monthly food budget in pence; 0 means none set. */
+    var budgetPence by mutableStateOf(prefs.getLong("budgetPence", 0L)); private set
+    fun setBudget(pence: Long) {
+        budgetPence = pence.coerceAtLeast(0); prefs.edit().putLong("budgetPence", budgetPence).apply()
+        runCatching { com.trolleytrends.app.widget.SpendWidget.refresh(getApplication()) }
+    }
+
+    var backupMessage by mutableStateOf<String?>(null); private set
+
+    fun backupTo(uri: android.net.Uri) {
+        val ctx = getApplication<Application>()
+        viewModelScope.launch {
+            backupMessage = withContext(Dispatchers.IO) {
+                runCatching {
+                    ctx.contentResolver.openOutputStream(uri, "wt")!!.use { out ->
+                        com.trolleytrends.app.data.Backup.write(out, store.load(), mapOf(
+                            "refreshHours" to refreshHours, "showRefreshProblems" to showRefreshProblems, "budgetPence" to budgetPence,
+                        ))
+                    }
+                    "Backed up ${orders.size} orders and receipts."
+                }.getOrElse { "The backup couldn't be saved there. Try another place." }
+            }
+        }
+    }
+
+    fun restoreFrom(uri: android.net.Uri) {
+        val ctx = getApplication<Application>()
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { ctx.contentResolver.openInputStream(uri)!!.use { com.trolleytrends.app.data.Backup.read(it) } }
+            }
+            result.onSuccess { r ->
+                val all = withContext(Dispatchers.IO) { store.upsert(r.orders) }
+                if (r.settings.has("refreshHours")) setRefreshEvery(r.settings.getInt("refreshHours"))
+                if (r.settings.has("showRefreshProblems")) setShowProblems(r.settings.getBoolean("showRefreshProblems"))
+                if (r.settings.has("budgetPence")) setBudget(r.settings.getLong("budgetPence"))
+                sample = false
+                applyOrders(all)
+                backupMessage = "Restored ${r.orders.size} orders and receipts."
+            }.onFailure { backupMessage = it.message?.takeIf { m -> m.startsWith("That") } ?: "That file couldn't be read as a backup." }
+        }
+    }
+
     fun setShowProblems(on: Boolean) { showRefreshProblems = on; prefs.edit().putBoolean("showRefreshProblems", on).apply(); if (!on) problems = emptyList() }
 
     // ---- quiet refresh
@@ -102,6 +146,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     private fun applyOrders(o: List<Order>) {
         orders = o
         trends = Trends.from(if (sample) SampleData.orders("Sainsbury's") else o)
+        runCatching { com.trolleytrends.app.widget.SpendWidget.refresh(getApplication()) }
     }
 
     fun go(s: Screen) { history.addLast(screen); screen = s }
@@ -153,6 +198,14 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         updateState = UpdateState.Idle
     }
 
+    /** After a read: if most orders failed, stop using this rules version on this phone. */
+    fun judgeRead(shopId: String, newOrders: Int, problems: Int) {
+        if (problems >= 3 && problems > newOrders) {
+            rules.shops.firstOrNull { it.id == shopId }?.let { rulesRepo.markBad(shopId, it.rulesVersion) }
+            viewModelScope.launch { rules = withContext(Dispatchers.IO) { rulesRepo.load() } }
+        }
+    }
+
     fun markRefreshed(shopId: String) {
         prefs.edit().putLong("last_$shopId", System.currentTimeMillis()).apply()
         problems = problems.filter { it.shopId != shopId }
@@ -190,7 +243,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 val end = withTimeoutOrNull(15 * 60_000L) { reader.state.first { it is ReadState.Done || it is ReadState.Failed } }
                 progress.cancel()
                 when (end) {
-                    is ReadState.Done -> markRefreshed(r.id)
+                    is ReadState.Done -> { markRefreshed(r.id); judgeRead(r.id, end.newOrders, end.problems) }
                     is ReadState.Failed -> if (showRefreshProblems) {
                         problems = problems.filter { it.shopId != r.id } + RefreshProblem(r.id, r.name, end.message, end.signedOut)
                     }

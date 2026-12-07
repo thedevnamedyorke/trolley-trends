@@ -238,7 +238,9 @@ fun ConnectScreen(m: AppModel, shopId: String) {
                 }
             }
         }
-        androidx.compose.runtime.LaunchedEffect(state) { if (state is ReadState.Done) m.markRefreshed(shop.id) }
+        androidx.compose.runtime.LaunchedEffect(state) {
+            (state as? ReadState.Done)?.let { m.markRefreshed(shop.id); m.judgeRead(shop.id, it.newOrders, it.problems) }
+        }
         if (state !is ReadState.SigningIn) ReadingOverlay(shop.name, state, onDone = { m.home(0) }, onRetry = { reader.retry() }, onClose = { m.back() })
     }
 }
@@ -464,6 +466,30 @@ fun SettingsScreen(m: AppModel) {
                     androidx.compose.material3.Switch(m.showRefreshProblems, { m.setShowProblems(it) },
                         colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = P.beet))
                 }
+            }
+            Panel {
+                Text("Monthly budget", style = Heading, color = P.ink)
+                Text("Shown on the home screen with how you're doing for the month. Leave empty for none.", style = Small, color = P.muted, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
+                var text by remember { mutableStateOf(if (m.budgetPence > 0) (m.budgetPence / 100).toString() else "") }
+                OutlinedTextField(
+                    text, { v -> text = v.filter { it.isDigit() }.take(5); m.setBudget((text.toLongOrNull() ?: 0) * 100) },
+                    Modifier.fillMaxWidth(), singleLine = true, prefix = { Text("£") }, placeholder = { Text("e.g. 500") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+            }
+            val saveTo = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/gzip")) { it?.let(m::backupTo) }
+            val openFrom = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(m::restoreFrom) }
+            Panel {
+                Text("Backup", style = Heading, color = P.ink)
+                Text(
+                    "Your orders only live on this phone. Save one small file (well under 1 MB) to Google Drive or your files, and restore it on a new phone. Saving over the old backup keeps just one copy.",
+                    style = Small, color = P.muted, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PrimaryButton("Save a backup", Modifier.weight(1f)) { saveTo.launch(com.trolleytrends.app.data.Backup.FILE_NAME) }
+                    GhostButton("Restore", Modifier.weight(1f)) { openFrom.launch(arrayOf("application/gzip", "application/octet-stream", "*/*")) }
+                }
+                m.backupMessage?.let { Text(it, style = Small, color = P.ink, modifier = Modifier.padding(top = 10.dp)) }
             }
             Text("About", style = Heading, color = P.ink)
             Text("Trolley Trends version ${BuildConfig.VERSION_NAME}", style = Small, color = P.muted)

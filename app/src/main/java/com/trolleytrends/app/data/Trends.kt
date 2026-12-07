@@ -59,6 +59,14 @@ data class Trends(
     /** Prices far from an item's usual price (like 15p Christmas veg), kept out of the inflation maths. */
     val oneOffs: List<Bargain>,
     val oneOffCount: Int,
+    val categories: List<CategorySpend> = emptyList(),
+    val shrinks: List<Shrink> = emptyList(),
+    val seasonal: List<SeasonalLow> = emptyList(),
+    val cheaper: List<CheaperAt> = emptyList(),
+    val overdue: List<Overdue> = emptyList(),
+    val monthPence: Long = 0,
+    val monthBookedPence: Long = 0,
+    val review: YearReview? = null,
 ) {
     val isEmpty get() = shopCount == 0 && booked.isEmpty()
 
@@ -166,6 +174,15 @@ data class Trends(
                 fallers = moves.filter { it.pct < -0.5 }.sortedBy { it.pct }.take(5),
                 index = index, staples = staples, totalShops = done.size, bargains = bargains,
                 oneOffs = oneOffs, oneOffCount = oneOffLines.size,
+                categories = Spend.byCategory(done, start.atDay(1), end.atEndOfMonth(), end.minusMonths(5).atDay(1)),
+                shrinks = Shrink.find(done),
+                seasonal = MoreInsights.seasonal(done),
+                cheaper = MoreInsights.cheaperAt(done),
+                overdue = MoreInsights.overdue(done, today),
+                monthPence = Spend.inMonth(done, today),
+                monthBookedPence = Spend.bookedThisMonth(all, today),
+                // In January, look back at the year just gone; otherwise the year so far.
+                review = MoreInsights.year(done, if (today.monthValue == 1) today.year - 1 else today.year, bargains + oneOffs),
             )
         }
 
