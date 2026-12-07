@@ -48,6 +48,7 @@ val shopColours = mapOf(
     "Sainsbury's" to Color(0xFFF06C00), "Tesco" to Color(0xFF00539F), "Asda" to Color(0xFF78BE20),
     "Morrisons" to Color(0xFF00563F), "Waitrose" to Color(0xFF5C8A1A), "Iceland" to Color(0xFFD2112B),
     "Aldi" to Color(0xFF00205B), "Lidl" to Color(0xFF0050AA), "Co-op" to Color(0xFF00B1E7), "M&S" to Color(0xFF111111),
+    "Ocado (including M&S food)" to Color(0xFF4F2D7F), "Amazon groceries" to Color(0xFF232F3E),
 )
 
 @Composable

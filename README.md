@@ -49,9 +49,10 @@ history, and everything stays on your phone.
 
 | Shop | Status |
 |---|---|
-| Sainsbury's | Rules v1 |
-| Tesco | Rules v1 |
-| Asda, Morrisons, Waitrose, Iceland, M&S (via Ocado) | Planned |
+| Sainsbury's | Rules v2 |
+| Tesco | Rules v2 |
+| Asda, Morrisons, Waitrose, Iceland, Ocado (including M&S food), Co-op, Amazon groceries | Planned |
+| Aldi, Lidl | No online grocery orders to read; scan the paper receipt |
 
 ## Running the checks
 

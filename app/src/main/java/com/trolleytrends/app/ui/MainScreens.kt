@@ -416,7 +416,7 @@ fun ShopsScreen(m: AppModel) {
             }
             m.rules.comingSoon.forEach { id ->
                 Divider()
-                val name = comingSoonName(id)
+                val name = comingSoonName(id, m.rules.comingSoonNames)
                 ListRow { ShopDot(name); Text(name, Modifier.weight(1f), fontWeight = FontWeight.SemiBold, color = P.ink); Text("Coming soon", style = Small, color = P.muted) }
             }
         }
@@ -432,7 +432,7 @@ fun ShopsScreen(m: AppModel) {
     }
 }
 
-fun comingSoonName(id: String) = when (id) {
-    "asda" -> "Asda"; "morrisons" -> "Morrisons"; "waitrose" -> "Waitrose"; "iceland" -> "Iceland"; "ocado" -> "M&S via Ocado"
+fun comingSoonName(id: String, names: Map<String, String> = emptyMap()) = names[id] ?: when (id) {
+    "asda" -> "Asda"; "morrisons" -> "Morrisons"; "waitrose" -> "Waitrose"; "iceland" -> "Iceland"; "ocado" -> "Ocado (including M&S food)"; "coop" -> "Co-op"; "amazon" -> "Amazon groceries"
     else -> id.replaceFirstChar { it.uppercase() }
 }

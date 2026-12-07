@@ -172,7 +172,7 @@ fun PickScreen(m: AppModel) {
             }
             m.rules.comingSoon.forEach { id ->
                 Divider()
-                ListRow { ShopDot(comingSoonName(id)); Text(comingSoonName(id), Modifier.weight(1f), fontWeight = FontWeight.SemiBold, color = P.ink); Text("Coming soon", style = Small, color = P.muted) }
+                ListRow { ShopDot(comingSoonName(id, m.rules.comingSoonNames)); Text(comingSoonName(id, m.rules.comingSoonNames), Modifier.weight(1f), fontWeight = FontWeight.SemiBold, color = P.ink); Text("Coming soon", style = Small, color = P.muted) }
             }
         }
         Text(
