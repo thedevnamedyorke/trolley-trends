@@ -33,6 +33,9 @@ The version is in `version.txt`. To release, bump it in the pull request (`0.1.1
 when Lewis merges to `main`, the Android workflow builds the signed APK and publishes release
 `v<version>`, which installed apps then offer as an update. Never push straight to `main`.
 
+Lewis has agreed (6 December 2026) that Claude merges its own pull requests once every
+check has passed, without waiting for him. Don't merge with a failing or pending check.
+
 ## Commands
 
 - `tools/test.sh`: compile the engine with javac and check every fixture (no downloads)
