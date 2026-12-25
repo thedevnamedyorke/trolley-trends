@@ -141,5 +141,13 @@ object Glyphs {
     val Scan = icon("scan") { moveTo(4f, 8f); verticalLineTo(4f); horizontalLineTo(8f); moveTo(16f, 4f); horizontalLineTo(20f); verticalLineTo(8f); moveTo(20f, 16f); verticalLineTo(20f); horizontalLineTo(16f); moveTo(8f, 20f); horizontalLineTo(4f); verticalLineTo(16f); moveTo(8f, 9f); horizontalLineTo(16f); moveTo(8f, 12f); horizontalLineTo(16f); moveTo(8f, 15f); horizontalLineTo(13f) }
     val Close = icon("close") { moveTo(6f, 6f); lineTo(18f, 18f); moveTo(18f, 6f); lineTo(6f, 18f) }
     val Back = icon("back") { moveTo(15f, 5f); lineTo(8f, 12f); lineTo(15f, 19f) }
+    // two curved arrows chasing each other: "syncing"
+    val Sync = icon("sync") {
+        moveTo(19.5f, 11f); arcToRelative(7.5f, 7.5f, 0f, false, false, -13.9f, -3.5f)
+        moveTo(5f, 3.5f); verticalLineTo(7.8f); horizontalLineTo(9.3f)
+        moveTo(4.5f, 13f); arcToRelative(7.5f, 7.5f, 0f, false, false, 13.9f, 3.5f)
+        moveTo(19f, 20.5f); verticalLineTo(16.2f); horizontalLineTo(14.7f)
+    }
+    val Check = icon("check") { moveTo(5f, 12.5f); lineTo(10f, 17f); lineTo(19f, 7f) }
     val Lock = icon("lock") { moveTo(6f, 11f); horizontalLineTo(18f); verticalLineTo(20f); horizontalLineTo(6f); close(); moveTo(8.5f, 11f); verticalLineTo(8f); arcToRelative(3.5f, 3.5f, 0f, false, true, 7f, 0f); verticalLineTo(11f) }
 }

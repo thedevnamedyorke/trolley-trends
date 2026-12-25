@@ -206,6 +206,15 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** True for a few seconds after a refresh that went fine, to show a tick. */
+    var justRefreshed by mutableStateOf(false); private set
+
+    /** When orders were last brought up to date (0 if never). */
+    fun lastRefreshed(): Long = rules.shops.maxOfOrNull { prefs.getLong("last_${it.id}", 0) } ?: 0
+
+    /** True when at least one shop is connected online, so there's something to refresh. */
+    fun canRefresh(): Boolean = !sample && orders.any { it.channel == "online" }
+
     fun markRefreshed(shopId: String) {
         prefs.edit().putLong("last_$shopId", System.currentTimeMillis()).apply()
         problems = problems.filter { it.shopId != shopId }
@@ -218,16 +227,21 @@ class AppModel(app: Application) : AndroidViewModel(app) {
      * refresh is older than the chosen gap, one at a time, out of sight. Never interrupts:
      * progress is a small strip and a failure is a banner the user can ignore.
      */
-    fun autoRefresh() {
-        if (refreshHours <= 0 || refreshing != null || sample) return
+    fun autoRefresh() = refresh(force = false)
+
+    /** "Update now" from the sync icon: every connected shop, whenever it was last done. */
+    fun refreshNow() = refresh(force = true)
+
+    private fun refresh(force: Boolean) {
+        if ((refreshHours <= 0 && !force) || refreshing != null || sample) return
         val now = System.currentTimeMillis()
-        val gap = refreshHours * 3_600_000L
+        val gap = if (force) 0L else refreshHours * 3_600_000L
         val connected = orders.filter { it.channel == "online" }.map { it.shop }.distinct()
         val due = rules.shops.filter { r ->
             r.name in connected &&
                 now - prefs.getLong("last_${r.id}", 0) > gap &&
                 // After a failed attempt, wait a while rather than retrying on every open.
-                now - prefs.getLong("tried_${r.id}", 0) > minOf(gap, 6 * 3_600_000L) &&
+                (force || now - prefs.getLong("tried_${r.id}", 0) > minOf(gap, 6 * 3_600_000L)) &&
                 (screen as? Screen.Connect)?.shopId != r.id
         }
         if (due.isEmpty()) return
@@ -253,6 +267,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 reader.destroy()
             }
             refreshing = null
+            if (problems.isEmpty()) {
+                justRefreshed = true
+                kotlinx.coroutines.delay(3_000)
+                justRefreshed = false
+            }
         }
     }
 
